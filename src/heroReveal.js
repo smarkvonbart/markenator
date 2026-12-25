@@ -19,6 +19,7 @@ const FRAG_SRC = `
   varying vec2 v_uv;
 
   uniform vec2 u_res;
+  uniform float u_isMobile;
   uniform float u_time;
   uniform float u_scroll;
   uniform vec2 u_imgRes;
@@ -67,7 +68,7 @@ const FRAG_SRC = `
 
   // Procedural 3D bump-mapped brick wall
   vec3 brickRelief(vec2 fragPx) {
-    float scale = mix(1.0, 0.72, step(u_res.x, 767.5));
+    float scale = mix(1.0, 0.72, u_isMobile);
     vec2 bSize = vec2(116.0, 44.0) * scale;
     vec2 st = fragPx / bSize;
 
@@ -121,7 +122,7 @@ const FRAG_SRC = `
     vec2 fragPx = vec2(v_uv.x * u_res.x, (1.0 - v_uv.y) * u_res.y);
     vec2 screenUv = vec2(v_uv.x, 1.0 - v_uv.y);
 
-    float isMobile = step(u_res.x, 767.5);
+    float isMobile = u_isMobile;
     float s = clamp(u_scroll, 0.0, 1.0);
     float sEase = s * s * (3.0 - 2.0 * s);
 
@@ -426,6 +427,7 @@ export class LandoHeroGL {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     this.uRes = gl.getUniformLocation(prog, 'u_res');
+    this.uIsMobile = gl.getUniformLocation(prog, 'u_isMobile');
     this.uTime = gl.getUniformLocation(prog, 'u_time');
     this.uScroll = gl.getUniformLocation(prog, 'u_scroll');
     this.uImgRes = gl.getUniformLocation(prog, 'u_imgRes');
@@ -935,6 +937,7 @@ export class LandoHeroGL {
     gl.clear(gl.COLOR_BUFFER_BIT);
 
     gl.uniform2f(this.uRes, this.canvas.width, this.canvas.height);
+    gl.uniform1f(this.uIsMobile, this.width < 768 ? 1.0 : 0.0);
     gl.uniform1f(this.uTime, (now - this.startTime) * 0.001);
     gl.uniform1f(this.uScroll, this.scrollProgress);
     gl.uniform4fv(this.uBlobs, this.blobData);

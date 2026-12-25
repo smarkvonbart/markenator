@@ -272,13 +272,23 @@ function boot() {
     });
   }
 
-  ScrollTrigger.create({
+  let heroLastP = 0;
+  let heroScrollDir = 1;
+  let heroTouchActive = false;
+  let heroAutoSnapping = false;
+  let heroSnapTimer = null;
+
+  const heroST = ScrollTrigger.create({
     trigger: '#hero',
     start: 'top top',
     end: 'bottom bottom',
-    scrub: 0.35,
+    scrub: isTouchMobile ? 0.15 : 0.35,
     onUpdate: (self) => {
       const p = self.progress;
+      if (Math.abs(p - heroLastP) > 0.002) {
+        heroScrollDir = p > heroLastP ? 1 : -1;
+        heroLastP = p;
+      }
 
       const shrinkP = Math.min(1, p / 0.8);
       heroGL.setScrollProgress(shrinkP);
@@ -315,6 +325,71 @@ function boot() {
       sigFullLock.setAttribute('opacity', `${lockAlpha}`);
     },
   });
+
+  // Mobile-ONLY smooth auto-transition on Hero:
+  // Once you start swiping down from Page 1, smoothly glides all the way into the Autograph + vertical video
+  // and writes the signature out cleanly (no stuck half-faded brick-wall frame!).
+  if (isTouchMobile) {
+    const animateWindowScrollTo = (targetY, duration = 0.85) => {
+      heroAutoSnapping = true;
+      const proxy = { y: window.scrollY };
+      gsap.killTweensOf(proxy);
+      gsap.to(proxy, {
+        y: targetY,
+        duration,
+        ease: 'power2.inOut',
+        onUpdate: () => {
+          window.scrollTo(0, proxy.y);
+          ScrollTrigger.update();
+        },
+        onComplete: () => {
+          heroAutoSnapping = false;
+        },
+      });
+    };
+
+    const scheduleHeroAutoSnap = () => {
+      if (heroAutoSnapping || modal.classList.contains('is-open')) return;
+      clearTimeout(heroSnapTimer);
+      heroSnapTimer = setTimeout(() => {
+        if (heroTouchActive || heroAutoSnapping || modal.classList.contains('is-open')) return;
+        const p = heroST.progress;
+        // Only snap inside the awkward in-between zone (0.06 .. 0.84) of #hero
+        if (p > 0.06 && p < 0.84) {
+          const heroSpan = Math.max(1, heroST.end - heroST.start);
+          if (heroScrollDir > 0) {
+            // Going down -> glide smoothly into full Autograph + vertical sailing video showcase!
+            animateWindowScrollTo(heroST.start + heroSpan * 0.92, 0.88);
+          } else {
+            // Going back up -> return cleanly to Page 1 Hero!
+            animateWindowScrollTo(0, 0.65);
+          }
+        }
+      }, 140);
+    };
+
+    window.addEventListener(
+      'touchstart',
+      () => {
+        heroTouchActive = true;
+        clearTimeout(heroSnapTimer);
+      },
+      { passive: true }
+    );
+    window.addEventListener(
+      'touchend',
+      () => {
+        heroTouchActive = false;
+        scheduleHeroAutoSnap();
+      },
+      { passive: true }
+    );
+    window.addEventListener('scroll', () => {
+      if (!heroTouchActive && !heroAutoSnapping) {
+        scheduleHeroAutoSnap();
+      }
+    }, { passive: true });
+  }
 
   // =========================================================================
   // 2. CHAPTER PORTAL CONTROLLER (SMOOTH SCROLL INSIDE + SCROLL UP TO EXIT!)
