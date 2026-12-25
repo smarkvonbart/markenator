@@ -923,331 +923,882 @@ function createUnderwaterPostMaterial(sceneTex) {
 }
 
 // ============================================================================
-// SCULPTED 3D SHARK BITING BOTTOM RUSTY 20 KG PLATE & HANGING TAIL-DOWN!
+// MJÖLNIR (THOR'S HAMMER) + DYNAMIC ELECTRIC LIGHTNING + RUSTY IRON MAN MASK
+// + HEX CAST-IRON GYM DUMBBELLS FOR THE GOLDEN TREASURE SEABED!
 // ============================================================================
-function createSharkSkinTexture() {
-  const w = 512;
-  const h = 512;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d');
-  const rand = mulberry32(88420);
+function createMjolnirTextures() {
+  const size = 512;
+  const rand = mulberry32(73319);
 
-  // Countershaded Great White / Mako skin:
-  // u = 0..1 around body circumference (dorsal dark oceanic slate -> pale silver-white belly)
-  const g = ctx.createLinearGradient(0, 0, w, 0);
-  g.addColorStop(0.0, '#1e2c3a');
-  g.addColorStop(0.24, '#2a3d4f');
-  g.addColorStop(0.36, '#5b7082');
-  g.addColorStop(0.46, '#c4cfd8');
-  g.addColorStop(0.54, '#d8e0e6');
-  g.addColorStop(0.64, '#5b7082');
-  g.addColorStop(0.76, '#2a3d4f');
-  g.addColorStop(1.0, '#1e2c3a');
+  const colC = document.createElement('canvas');
+  colC.width = colC.height = size;
+  const ctx = colC.getContext('2d');
+
+  const bumpC = document.createElement('canvas');
+  bumpC.width = bumpC.height = size;
+  const bctx = bumpC.getContext('2d');
+
+  const emC = document.createElement('canvas');
+  emC.width = emC.height = size;
+  const ectx = emC.getContext('2d');
+
+  // Forged ancient Uru dark steel base
+  const g = ctx.createLinearGradient(0, 0, size, size);
+  g.addColorStop(0, '#4f5a66');
+  g.addColorStop(0.45, '#3b444f');
+  g.addColorStop(1, '#262d35');
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(0, 0, size, size);
 
-  // Subtle organic skin mottling & battle scars
-  for (let i = 0; i < 650; i++) {
-    const px = rand() * w;
-    const py = rand() * h;
-    const rad = 2 + rand() * 14;
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(18, 28, 38, 0.14)' : 'rgba(220, 232, 242, 0.10)';
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, size, size);
+
+  ectx.fillStyle = '#000000';
+  ectx.fillRect(0, 0, size, size);
+
+  // Hammered metal pitting & subtle ocean weathering
+  for (let i = 0; i < 1600; i++) {
+    const px = rand() * size;
+    const py = rand() * size;
+    const rad = 1.5 + rand() * 8;
+    const dark = rand() > 0.45;
+    ctx.fillStyle = dark ? 'rgba(18, 22, 28, 0.24)' : 'rgba(170, 190, 208, 0.16)';
     ctx.beginPath();
     ctx.arc(px, py, rad, 0, Math.PI * 2);
     ctx.fill();
+
+    bctx.fillStyle = dark ? 'rgba(40,40,40,0.34)' : 'rgba(200,200,200,0.28)';
+    bctx.beginPath();
+    bctx.arc(px, py, rad * 0.85, 0, Math.PI * 2);
+    bctx.fill();
   }
 
-  // 5 crisp dark gill slits on both flanks (around y = 0.25..0.38 from head)
-  ctx.strokeStyle = 'rgba(10, 16, 24, 0.85)';
-  ctx.lineWidth = 3.2;
-  ctx.lineCap = 'round';
-  for (const sideX of [w * 0.34, w * 0.66]) {
-    for (let s = 0; s < 5; s++) {
-      const gy = h * (0.24 + s * 0.026);
-      ctx.beginPath();
-      ctx.moveTo(sideX - 18, gy);
-      ctx.quadraticCurveTo(sideX, gy + 4, sideX + 18, gy);
-      ctx.stroke();
+  // Engraved Asgardian Celtic border frame + glowing electric runes
+  const pad = 42;
+  [
+    [ctx, 'rgba(205, 224, 240, 0.55)', 6],
+    [bctx, '#ffffff', 9],
+    [ectx, '#38c8ff', 4],
+  ].forEach(([c, col, lw]) => {
+    c.strokeStyle = col;
+    c.lineWidth = lw;
+    c.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+    c.strokeRect(pad + 18, pad + 18, size - (pad + 18) * 2, size - (pad + 18) * 2);
+  });
+
+  // Central Asgardian Triquetra / Nordic knotwork emblem
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+  const drawEmblem = (c, col, lw) => {
+    c.save();
+    c.strokeStyle = col;
+    c.lineWidth = lw;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.arc(cx, cy, 78, 0, Math.PI * 2);
+    c.stroke();
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI * 2) / 3 - Math.PI / 2;
+      const a2 = a + (Math.PI * 2) / 3;
+      const x1 = cx + Math.cos(a) * 102;
+      const y1 = cy + Math.sin(a) * 102;
+      const x2 = cx + Math.cos(a2) * 102;
+      const y2 = cy + Math.sin(a2) * 102;
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.quadraticCurveTo(cx, cy, x2, y2);
+      c.stroke();
     }
-  }
-
-  // Faint ocean battle scars across flanks
-  ctx.strokeStyle = 'rgba(215, 228, 238, 0.26)';
-  ctx.lineWidth = 1.6;
-  for (let i = 0; i < 14; i++) {
-    const sx = rand() * w;
-    const sy = h * (0.2 + rand() * 0.6);
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(sx + (rand() - 0.5) * 42, sy + (rand() - 0.5) * 28);
-    ctx.stroke();
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  return tex;
-}
-
-function createHangingShark() {
-  const root = new THREE.Group();
-  const skinTex = createSharkSkinTexture();
-
-  const dorsalMat = new THREE.MeshStandardMaterial({
-    color: 0x2d4154,
-    roughness: 0.32,
-    metalness: 0.16,
-  });
-  const skinMat = new THREE.MeshStandardMaterial({
-    map: skinTex,
-    roughness: 0.28,
-    metalness: 0.14,
-  });
-  const bellyMat = new THREE.MeshStandardMaterial({
-    color: 0xdbe4ec,
-    roughness: 0.36,
-    metalness: 0.08,
-  });
-  const mouthInnerMat = new THREE.MeshStandardMaterial({
-    color: 0x6e131d,
-    roughness: 0.52,
-    metalness: 0.05,
-  });
-  const toothMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.14,
-    metalness: 0.08,
-    emissive: 0x4a5260,
-    emissiveIntensity: 0.5,
-  });
-  const eyeMat = new THREE.MeshStandardMaterial({
-    color: 0x03060a,
-    roughness: 0.05,
-    metalness: 0.55,
-  });
-
-  const makeExtrudedOrganic = (pts, depth, bevel = 0.04, mat = dorsalMat) => {
-    const sh = new THREE.Shape();
-    sh.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i++) {
-      const cur = pts[i];
-      if (cur.length === 4) {
-        sh.quadraticCurveTo(cur[0], cur[1], cur[2], cur[3]);
-      } else {
-        sh.lineTo(cur[0], cur[1]);
+    // Norse angular rune strokes along left/right edges
+    for (let r = 0; r < 4; r++) {
+      const ry = 136 + r * 78;
+      for (const sx of [-1, 1]) {
+        const rx = cx + sx * 162;
+        c.beginPath();
+        c.moveTo(rx, ry - 18);
+        c.lineTo(rx, ry + 18);
+        c.moveTo(rx, ry - 6);
+        c.lineTo(rx - sx * 16, ry - 18);
+        c.moveTo(rx, ry + 6);
+        c.lineTo(rx - sx * 16, ry + 18);
+        c.stroke();
       }
     }
+    c.restore();
+  };
+  drawEmblem(ctx, 'rgba(218, 236, 250, 0.72)', 6);
+  drawEmblem(bctx, '#ffffff', 9);
+  drawEmblem(ectx, '#5ce2ff', 5);
+
+  const map = new THREE.CanvasTexture(colC);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const bumpMap = new THREE.CanvasTexture(bumpC);
+  bumpMap.anisotropy = 8;
+  const emissiveMap = new THREE.CanvasTexture(emC);
+  emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  return { map, bumpMap, emissiveMap };
+}
+
+function createMjolnirWithMound() {
+  const root = new THREE.Group();
+
+  // 1. Tall dramatic volcanic/seabed rock & coin mound pedestal elevating Mjölnir cleanly above foreground plates!
+  const moundGeo = new THREE.ConeGeometry(2.15, 1.95, 22, 6);
+  const mp = moundGeo.attributes.position;
+  const mRand = mulberry32(31415);
+  for (let i = 0; i < mp.count; i++) {
+    const mx = mp.getX(i);
+    const my = mp.getY(i);
+    const mz = mp.getZ(i);
+    const topMask = THREE.MathUtils.clamp((my + 0.975) / 1.95, 0, 1);
+    const angle = Math.atan2(mz, mx);
+    const crag = 1.0 + Math.sin(angle * 5.0 + my * 2.2) * 0.14 + (mRand() - 0.5) * 0.12;
+    const flatY = my > 0.62 ? 0.62 + (my - 0.62) * 0.25 : my;
+    mp.setXYZ(i, mx * crag * (1.0 + topMask * 0.16), flatY, mz * crag * (1.0 + topMask * 0.16));
+  }
+  moundGeo.computeVertexNormals();
+  const moundMat = new THREE.MeshStandardMaterial({
+    color: 0x262119,
+    roughness: 0.82,
+    metalness: 0.24,
+  });
+  const mound = new THREE.Mesh(moundGeo, moundMat);
+  mound.position.set(0, 0.72, 0);
+  root.add(mound);
+
+  // 2. Sculpted Mjölnir (chamfered octagonal Asgardian Uru head + upright leather-wrapped handle!)
+  const hammerGroup = new THREE.Group();
+  hammerGroup.position.set(0, 1.84, 0);
+  hammerGroup.rotation.z = -0.09;
+  hammerGroup.rotation.x = 0.08;
+  root.add(hammerGroup);
+
+  const uruTex = createMjolnirTextures();
+  const uruMat = new THREE.MeshStandardMaterial({
+    map: uruTex.map,
+    bumpMap: uruTex.bumpMap,
+    bumpScale: 0.04,
+    metalness: 0.86,
+    roughness: 0.26,
+    emissive: new THREE.Color(0x2ebfff),
+    emissiveMap: uruTex.emissiveMap,
+    emissiveIntensity: 0.75,
+  });
+
+  // Classic chamfered rectangular-octagon Mjölnir head profile extruded along X (width = 1.62)
+  const hw = 0.48;
+  const hh = 0.46;
+  const ch = 0.14;
+  const headShape = new THREE.Shape();
+  headShape.moveTo(-hw + ch, -hh);
+  headShape.lineTo(hw - ch, -hh);
+  headShape.lineTo(hw, -hh + ch);
+  headShape.lineTo(hw, hh - ch);
+  headShape.lineTo(hw - ch, hh);
+  headShape.lineTo(-hw + ch, hh);
+  headShape.lineTo(-hw, hh - ch);
+  headShape.lineTo(-hw, -hh + ch);
+  headShape.closePath();
+
+  const headGeo = new THREE.ExtrudeGeometry(headShape, {
+    depth: 1.44,
+    bevelEnabled: true,
+    bevelThickness: 0.15,
+    bevelSize: 0.13,
+    bevelSegments: 2,
+  });
+  headGeo.center();
+  headGeo.rotateY(Math.PI / 2); // Wide forged faces along X, chamfered striking faces at ±X!
+  const headMesh = new THREE.Mesh(headGeo, uruMat);
+  hammerGroup.add(headMesh);
+
+  // Forged steel collar plates on top & bottom center of the head
+  const collarMat = new THREE.MeshStandardMaterial({
+    color: 0x6f7c8a,
+    metalness: 0.9,
+    roughness: 0.24,
+  });
+  const topCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.18, 8), collarMat);
+  topCollar.position.set(0, 0.54, 0);
+  hammerGroup.add(topCollar);
+
+  // Upright weathered leather-wrapped handle pointing STRAIGHT UP (exact match to Mark's sketch!)
+  const leatherMat = new THREE.MeshStandardMaterial({
+    color: 0x3b2417,
+    roughness: 0.84,
+    metalness: 0.08,
+  });
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.096, 1.52, 14), leatherMat);
+  handle.position.set(0, 1.32, 0);
+  hammerGroup.add(handle);
+
+  // Crisp leather grip wrap ribs along the upright handle
+  const wrapMat = new THREE.MeshStandardMaterial({
+    color: 0x26160e,
+    roughness: 0.9,
+    metalness: 0.05,
+  });
+  for (let i = 0; i < 8; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.016, 8, 16), wrapMat);
+    ring.rotation.x = Math.PI / 2 + 0.14;
+    ring.position.set(0, 0.72 + i * 0.165, 0);
+    hammerGroup.add(ring);
+  }
+
+  // Asgardian steel pommel cap & lightning receptor tip at the top of the handle
+  const pommel = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.105, 0.18, 10), collarMat);
+  pommel.position.set(0, 2.12, 0);
+  hammerGroup.add(pommel);
+
+  const pommelTip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), collarMat);
+  pommelTip.position.set(0, 2.24, 0);
+  hammerGroup.add(pommelTip);
+
+  // Hanging weathered leather wrist strap off the pommel
+  const strapCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.06, 2.18, 0.0),
+    new THREE.Vector3(0.28, 1.96, 0.06),
+    new THREE.Vector3(0.32, 1.62, 0.08),
+    new THREE.Vector3(0.16, 1.48, 0.02),
+    new THREE.Vector3(0.04, 1.72, -0.02),
+    new THREE.Vector3(0.06, 2.14, 0.0),
+  ]);
+  const strap = new THREE.Mesh(new THREE.TubeGeometry(strapCurve, 18, 0.02, 6, false), leatherMat);
+  hammerGroup.add(strap);
+
+  // 3. Electric Impact Plasma Glow Halo right at the pommel tip & hammer head!
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = glowCanvas.height = 128;
+  const gctx = glowCanvas.getContext('2d');
+  const rg = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  rg.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+  rg.addColorStop(0.24, 'rgba(130, 232, 255, 0.92)');
+  rg.addColorStop(0.55, 'rgba(28, 140, 255, 0.42)');
+  rg.addColorStop(1.0, 'rgba(0, 80, 255, 0.0)');
+  gctx.fillStyle = rg;
+  gctx.fillRect(0, 0, 128, 128);
+  const glowTex = new THREE.CanvasTexture(glowCanvas);
+
+  const impactSpriteMat = new THREE.SpriteMaterial({
+    map: glowTex,
+    color: 0x7ce4ff,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    opacity: 0.9,
+  });
+  const impactSprite = new THREE.Sprite(impactSpriteMat);
+  impactSprite.position.set(0.20, 4.06, 0.14);
+  impactSprite.scale.set(1.95, 1.95, 1);
+  root.add(impactSprite);
+
+  // 4. REAL-TIME 3D CROSSED-RIBBON ELECTRIC LIGHTNING BOLTS (ZERO GC PER FRAME!)
+  const makeBoltRibbon = (segments, colorHex, opacity = 1.0) => {
+    // 2 orthogonal crossed quad-strips along the bolt path -> thick & visible from every angle!
+    const vertCount = (segments + 1) * 4;
+    const positions = new Float32Array(vertCount * 3);
+    const indices = [];
+    for (let i = 0; i < segments; i++) {
+      // Plane A (verts 0,1 per segment)
+      const a0 = i * 4;
+      const a1 = (i + 1) * 4;
+      indices.push(a0, a0 + 1, a1, a0 + 1, a1 + 1, a1);
+      // Plane B (verts 2,3 per segment)
+      const b0 = i * 4 + 2;
+      const b1 = (i + 1) * 4 + 2;
+      indices.push(b0, b0 + 1, b1, b0 + 1, b1 + 1, b1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    return { mesh, geo, mat, segments };
+  };
+
+  const writeRibbonPoints = (ribbon, pts, baseWidth, taper = true) => {
+    const pos = ribbon.geo.attributes.position.array;
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const frac = i / (n - 1);
+      const w = baseWidth * (taper ? 1.15 - frac * 0.55 : 1.0);
+      const p = pts[i];
+      const base = i * 12;
+      // Plane A spread along X
+      pos[base + 0] = p.x - w;
+      pos[base + 1] = p.y;
+      pos[base + 2] = p.z;
+      pos[base + 3] = p.x + w;
+      pos[base + 4] = p.y;
+      pos[base + 5] = p.z;
+      // Plane B spread along Z
+      pos[base + 6] = p.x;
+      pos[base + 7] = p.y;
+      pos[base + 8] = p.z - w;
+      pos[base + 9] = p.x;
+      pos[base + 10] = p.y;
+      pos[base + 11] = p.z + w;
+    }
+    ribbon.geo.attributes.position.needsUpdate = true;
+  };
+
+  const lightningGroup = new THREE.Group();
+  root.add(lightningGroup);
+
+  const mainCore = makeBoltRibbon(18, 0xe8fbff, 1.0);
+  const mainHalo = makeBoltRibbon(18, 0x1e96ff, 0.72);
+  const branchA = makeBoltRibbon(10, 0x62d8ff, 0.85);
+  const branchB = makeBoltRibbon(10, 0x3eb8ff, 0.78);
+  const surfaceArc = makeBoltRibbon(12, 0x8ceeff, 0.92);
+
+  [mainHalo, mainCore, branchA, branchB, surfaceArc].forEach((r) => lightningGroup.add(r.mesh));
+
+  // Pre-allocated point arrays for zero-allocation procedural re-jagging
+  const mainPts = Array.from({ length: 19 }, () => new THREE.Vector3());
+  const branchAPts = Array.from({ length: 11 }, () => new THREE.Vector3());
+  const branchBPts = Array.from({ length: 11 }, () => new THREE.Vector3());
+  const arcPts = Array.from({ length: 13 }, () => new THREE.Vector3());
+
+  let lastJagTime = -10;
+  let boltSeed = 4201;
+  const nextRand = () => {
+    boltSeed = (boltSeed * 1664525 + 1013904223) >>> 0;
+    return boltSeed / 4294967296;
+  };
+
+  const regenerateBolts = () => {
+    const tipX = 0.20;
+    const tipY = 4.05;
+    const tipZ = 0.14;
+    const topY = 12.6;
+    const topX = tipX + (nextRand() - 0.5) * 1.2;
+    const topZ = tipZ + (nextRand() - 0.5) * 0.9;
+
+    // Main jagged vertical bolt striking straight down from abyssal sky into Mjölnir's pommel!
+    let driftX = 0;
+    let driftZ = 0;
+    for (let i = 0; i < mainPts.length; i++) {
+      const u = i / (mainPts.length - 1); // 0 = top sky, 1 = pommel tip
+      const env = Math.sin(u * Math.PI);
+      driftX = driftX * 0.42 + (nextRand() - 0.5) * 1.15;
+      driftZ = driftZ * 0.42 + (nextRand() - 0.5) * 0.85;
+      const x = THREE.MathUtils.lerp(topX, tipX, u) + driftX * env;
+      const y = THREE.MathUtils.lerp(topY, tipY, u);
+      const z = THREE.MathUtils.lerp(topZ, tipZ, u) + driftZ * env;
+      mainPts[i].set(x, y, z);
+    }
+    writeRibbonPoints(mainCore, mainPts, 0.032, true);
+    writeRibbonPoints(mainHalo, mainPts, 0.125, true);
+
+    // Forked Branch A splitting mid-air outward left
+    const forkAIdx = 6 + Math.floor(nextRand() * 5);
+    const startA = mainPts[forkAIdx];
+    const endAX = startA.x - 1.0 - nextRand() * 1.1;
+    const endAY = startA.y - 2.1 - nextRand() * 1.2;
+    const endAZ = startA.z + (nextRand() - 0.5) * 1.2;
+    for (let i = 0; i < branchAPts.length; i++) {
+      const u = i / (branchAPts.length - 1);
+      const env = Math.sin(u * Math.PI);
+      branchAPts[i].set(
+        THREE.MathUtils.lerp(startA.x, endAX, u) + (nextRand() - 0.5) * 0.55 * env,
+        THREE.MathUtils.lerp(startA.y, endAY, u) + (nextRand() - 0.5) * 0.25 * env,
+        THREE.MathUtils.lerp(startA.z, endAZ, u) + (nextRand() - 0.5) * 0.55 * env
+      );
+    }
+    writeRibbonPoints(branchA, branchAPts, 0.022, true);
+
+    // Forked Branch B splitting down toward the hammer head corner
+    const forkBIdx = 11 + Math.floor(nextRand() * 4);
+    const startB = mainPts[forkBIdx];
+    const endBX = (nextRand() > 0.5 ? 1 : -1) * 0.78;
+    const endBY = 2.08;
+    const endBZ = (nextRand() - 0.5) * 0.45;
+    for (let i = 0; i < branchBPts.length; i++) {
+      const u = i / (branchBPts.length - 1);
+      const env = Math.sin(u * Math.PI);
+      branchBPts[i].set(
+        THREE.MathUtils.lerp(startB.x, endBX, u) + (nextRand() - 0.5) * 0.45 * env,
+        THREE.MathUtils.lerp(startB.y, endBY, u),
+        THREE.MathUtils.lerp(startB.z, endBZ, u) + (nextRand() - 0.5) * 0.45 * env
+      );
+    }
+    writeRibbonPoints(branchB, branchBPts, 0.024, true);
+
+    // Crackling surface arc wrapping around the Uru head!
+    for (let i = 0; i < arcPts.length; i++) {
+      const u = i / (arcPts.length - 1);
+      const ang = u * Math.PI * 1.35 + nextRand() * 0.35;
+      arcPts[i].set(
+        Math.cos(ang) * (0.94 + (nextRand() - 0.5) * 0.22),
+        1.84 + (nextRand() - 0.5) * 0.62,
+        Math.sin(ang) * (0.66 + (nextRand() - 0.5) * 0.22)
+      );
+    }
+    writeRibbonPoints(surfaceArc, arcPts, 0.022, false);
+  };
+
+  regenerateBolts();
+
+  const updateLightning = (t) => {
+    // Dramatic living Thor lightning cadence: frequent crisp multi-flicker strikes + crackling residual charge
+    const cycle = (t * 0.78) % 1.0;
+    const strikePulse =
+      cycle < 0.38
+        ? 0.85 + 0.15 * Math.sin(t * 58.0)
+        : cycle < 0.52
+          ? 0.18
+          : cycle < 0.76
+            ? 0.92 + 0.08 * Math.cos(t * 64.0)
+            : 0.42 + 0.28 * Math.sin(t * 24.0);
+
+    if (t - lastJagTime > 0.075) {
+      lastJagTime = t;
+      regenerateBolts();
+    }
+
+    mainCore.mat.opacity = THREE.MathUtils.clamp(strikePulse, 0.22, 1.0);
+    mainHalo.mat.opacity = THREE.MathUtils.clamp(strikePulse * 0.74, 0.12, 0.8);
+    branchA.mat.opacity = strikePulse > 0.55 ? strikePulse * 0.88 : 0.0;
+    branchB.mat.opacity = strikePulse > 0.42 ? strikePulse * 0.84 : 0.15;
+    surfaceArc.mat.opacity = 0.48 + strikePulse * 0.52;
+
+    impactSpriteMat.opacity = 0.45 + strikePulse * 0.55;
+    const s = 1.25 + strikePulse * 1.05;
+    impactSprite.scale.set(s, s, 1);
+
+    // Pulse engraved runes on Mjölnir in sync with lightning!
+    uruMat.emissiveIntensity = 0.45 + strikePulse * 1.45;
+    return strikePulse;
+  };
+
+  root.userData = { updateLightning };
+  return root;
+}
+
+// ============================================================================
+// WEATHERED & RUSTY IRON MAN HELMET MASK HALF-BURIED IN THE GOLD COINS!
+// ============================================================================
+function createRustyArmorTexture(baseHex, accentHex, seed = 3000) {
+  const size = 512;
+  const rand = mulberry32(seed);
+  const colC = document.createElement('canvas');
+  colC.width = colC.height = size;
+  const ctx = colC.getContext('2d');
+
+  const bumpC = document.createElement('canvas');
+  bumpC.width = bumpC.height = size;
+  const bctx = bumpC.getContext('2d');
+
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, size, size);
+
+  // Subtle metallic shading gradient
+  const g = ctx.createLinearGradient(0, 0, size, size);
+  g.addColorStop(0, 'rgba(255,255,255,0.14)');
+  g.addColorStop(0.5, 'rgba(0,0,0,0.0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.34)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+
+  // Heavy sunken ocean rust patches, oxidized iron spots & verdigris corrosion
+  for (let i = 0; i < 680; i++) {
+    const px = rand() * size;
+    const py = rand() * size;
+    const rad = 6 + rand() * 44;
+    const mode = rand();
+    let r, gg, b, a;
+    if (mode < 0.54) {
+      // Deep burnt rust orange-brown crust
+      r = 122 + Math.floor(rand() * 58);
+      gg = 40 + Math.floor(rand() * 24);
+      b = 12 + Math.floor(rand() * 12);
+      a = 0.42 + rand() * 0.42;
+    } else if (mode < 0.80) {
+      // Dark corroded iron & burnt soot
+      r = 32 + Math.floor(rand() * 26);
+      gg = 18 + Math.floor(rand() * 14);
+      b = 12 + Math.floor(rand() * 10);
+      a = 0.42 + rand() * 0.38;
+    } else {
+      // Sea-salt green-teal verdigris oxidation
+      r = 38 + Math.floor(rand() * 28);
+      gg = 82 + Math.floor(rand() * 34);
+      b = 64 + Math.floor(rand() * 28);
+      a = 0.30 + rand() * 0.32;
+    }
+    const rg = ctx.createRadialGradient(px, py, 0, px, py, rad);
+    rg.addColorStop(0, `rgba(${r},${gg},${b},${a})`);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(px, py, rad, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bv = mode < 0.8 ? 42 : 176;
+    const bg = bctx.createRadialGradient(px, py, 0, px, py, rad * 0.8);
+    bg.addColorStop(0, `rgba(${bv},${bv},${bv},0.42)`);
+    bg.addColorStop(1, 'rgba(128,128,128,0)');
+    bctx.fillStyle = bg;
+    bctx.beginPath();
+    bctx.arc(px, py, rad * 0.8, 0, Math.PI * 2);
+    bctx.fill();
+  }
+
+  // Sharp battle scratches exposing raw titanium steel
+  ctx.strokeStyle = accentHex;
+  bctx.strokeStyle = '#ececec';
+  for (let i = 0; i < 42; i++) {
+    const sx = rand() * size;
+    const sy = rand() * size;
+    const ex = sx + (rand() - 0.5) * 90;
+    const ey = sy + (rand() - 0.5) * 65;
+    ctx.lineWidth = 1.0 + rand() * 2.2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+
+    bctx.lineWidth = 2.0 + rand() * 2.0;
+    bctx.beginPath();
+    bctx.moveTo(sx, sy);
+    bctx.lineTo(ex, ey);
+    bctx.stroke();
+  }
+
+  const map = new THREE.CanvasTexture(colC);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const bumpMap = new THREE.CanvasTexture(bumpC);
+  bumpMap.anisotropy = 8;
+  return { map, bumpMap };
+}
+
+function createRustyIronManMask() {
+  const root = new THREE.Group();
+
+  const redTex = createRustyArmorTexture('#631410', 'rgba(180, 155, 130, 0.42)', 3001);
+  const goldTex = createRustyArmorTexture('#7d5a24', 'rgba(205, 168, 108, 0.44)', 3002);
+
+  const redArmorMat = new THREE.MeshStandardMaterial({
+    map: redTex.map,
+    bumpMap: redTex.bumpMap,
+    bumpScale: 0.048,
+    metalness: 0.56,
+    roughness: 0.64,
+  });
+  const goldFaceMat = new THREE.MeshStandardMaterial({
+    map: goldTex.map,
+    bumpMap: goldTex.bumpMap,
+    bumpScale: 0.046,
+    metalness: 0.60,
+    roughness: 0.58,
+  });
+  const darkRecessMat = new THREE.MeshStandardMaterial({
+    color: 0x101318,
+    metalness: 0.65,
+    roughness: 0.65,
+  });
+
+  const makeBeveledPlate = (pts, depth, bevel, mat) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
     sh.closePath();
     const g = new THREE.ExtrudeGeometry(sh, {
       depth,
       bevelEnabled: true,
       bevelThickness: bevel,
       bevelSize: bevel * 0.85,
-      bevelSegments: 4,
-      curveSegments: 16,
+      bevelSegments: 3,
     });
     g.center();
     return new THREE.Mesh(g, mat);
   };
 
-  // =========================================================================
-  // 1. SHARK SWALLOWING THE LOWER RIM OF THE HANGING 20 KG PLATE RIGHT IN ITS MOUTH!
-  //    - Hanging plate sits in XY plane, thickness along Z in [-0.25, +0.25]!
-  //    - Shark's UPPER JAW + DORSAL FIN sit on the -Z side (clamping over the -Z face of the plate!)
-  //    - Shark's LOWER JAW + BELLY sit on the +Z side (clamping over the +Z face of the plate!)
-  //    - From EVERY 360° angle, the thick rusty plate sits physically INSIDE the shark's wide-open
-  //      jaws with big zigzag white teeth biting BOTH faces!
-  // =========================================================================
-  const jawGroup = new THREE.Group();
-  root.add(jawGroup);
+  // 1. Sculpted Crimson Cranial Helmet Shell (slightly elongated armored head dome)
+  const skullGeo = new THREE.SphereGeometry(0.68, 28, 22);
+  skullGeo.scale(0.86, 1.08, 0.96);
+  const skull = new THREE.Mesh(skullGeo, redArmorMat);
+  skull.position.set(0, 0.08, -0.10);
+  root.add(skull);
 
-  const upperSnout = makeExtrudedOrganic(
+  // Armored crimson forehead crown cap & center brow ridge
+  const crown = makeBeveledPlate(
     [
-      [0.0, -0.46],
-      [0.48, -0.32, 0.62, 0.14],
-      [0.60, 0.60, 0.28, 1.04],
-      [0.20, 0.72, 0.24, 0.16],
-      [0.18, -0.22],
+      [-0.44, 0.36],
+      [-0.22, 0.68],
+      [0.22, 0.68],
+      [0.44, 0.36],
+      [0.34, 0.18],
+      [0.14, 0.28],
+      [-0.14, 0.28],
+      [-0.34, 0.18],
     ],
-    0.44,
-    0.055,
-    dorsalMat
+    0.20,
+    0.04,
+    redArmorMat
   );
-  upperSnout.rotation.y = Math.PI / 2;
-  upperSnout.position.set(0, 0.26, -0.32);
-  jawGroup.add(upperSnout);
+  crown.position.set(0, 0.36, 0.32);
+  crown.rotation.x = -0.26;
+  root.add(crown);
 
-  const lowerJaw = makeExtrudedOrganic(
-    [
-      [0.0, -0.46],
-      [-0.42, -0.28, -0.48, 0.14],
-      [-0.44, 0.50, -0.26, 0.82],
-      [-0.20, 0.58, -0.22, 0.12],
-      [-0.16, -0.24],
-    ],
-    0.36,
-    0.045,
-    bellyMat
-  );
-  lowerJaw.rotation.y = Math.PI / 2;
-  lowerJaw.position.set(0, 0.16, 0.30);
-  jawGroup.add(lowerJaw);
-
-  const throatGeo = new THREE.SphereGeometry(0.28, 16, 12);
-  throatGeo.scale(0.95, 0.82, 1.05);
-  const throat = new THREE.Mesh(throatGeo, mouthInnerMat);
-  throat.position.set(0, -0.22, 0);
-  jawGroup.add(throat);
-
-  // BIG, BOLD, UNMISTAKABLE ZIGZAG ROWS OF WHITE TRIANGULAR SHARK TEETH BITING BOTH FACES OF THE PLATE!
-  const toothGeo = new THREE.ConeGeometry(0.068, 0.25, 4);
-  for (let i = 0; i < 5; i++) {
-    const ty = 0.84 - i * 0.20;
-    for (const sx of [-1, 1]) {
-      const t = new THREE.Mesh(toothGeo, toothMat);
-      t.position.set(sx * (0.235 - i * 0.01), ty, -0.25);
-      t.rotation.x = Math.PI * 0.52;
-      jawGroup.add(t);
-    }
-  }
-  for (let i = 0; i < 4; i++) {
-    const ty = 0.64 - i * 0.20;
-    for (const sx of [-1, 1]) {
-      const t = new THREE.Mesh(toothGeo, toothMat);
-      t.position.set(sx * (0.215 - i * 0.01), ty, 0.24);
-      t.rotation.x = -Math.PI * 0.52;
-      jawGroup.add(t);
-    }
-  }
-
-  const eyeGeo = new THREE.SphereGeometry(0.068, 12, 10);
+  // Side crimson armored cheek / jaw guards + iconic circular ear caps
   for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(eyeGeo, eyeMat);
-    eye.position.set(sx * 0.27, 0.28, -0.44);
-    jawGroup.add(eye);
-  }
-
-  // =========================================================================
-  // 2. THICK MUSCULAR TORPEDO SHARK BODY HANGING VERTICALLY TAIL-DOWN!
-  //    (Rotated Math.PI so dark dorsal back aligns with -Z snout/dorsal fin
-  //     and pale silver-white belly aligns with +Z lower jaw!)
-  // =========================================================================
-  const bodyPivot = new THREE.Group();
-  bodyPivot.position.set(0, -0.14, 0);
-  root.add(bodyPivot);
-
-  const profilePts = [
-    new THREE.Vector2(0.06, 0.16),
-    new THREE.Vector2(0.46, 0.04),
-    new THREE.Vector2(0.58, -0.32),
-    new THREE.Vector2(0.64, -0.80),
-    new THREE.Vector2(0.54, -1.34),
-    new THREE.Vector2(0.38, -1.84),
-    new THREE.Vector2(0.22, -2.28),
-    new THREE.Vector2(0.12, -2.62),
-    new THREE.Vector2(0.05, -2.72),
-  ];
-  const bodyGeo = new THREE.LatheGeometry(profilePts, 32);
-  bodyGeo.scale(0.84, 1.0, 1.12);
-  const bodyMesh = new THREE.Mesh(bodyGeo, skinMat);
-  bodyMesh.rotation.y = Math.PI;
-  bodyPivot.add(bodyMesh);
-
-  const dorsal = makeExtrudedOrganic(
-    [
-      [0.0, 0.52],
-      [0.54, 0.16, 1.06, -0.34],
-      [0.78, -0.44, 0.44, -0.24],
-      [0.14, -0.14, 0.0, -0.52],
-    ],
-    0.058,
-    0.024,
-    dorsalMat
-  );
-  dorsal.rotation.y = Math.PI / 2;
-  dorsal.position.set(0, -0.82, -0.62);
-  bodyPivot.add(dorsal);
-
-  const dorsal2 = makeExtrudedOrganic(
-    [
-      [0.0, 0.16],
-      [0.32, -0.14],
-      [0.16, -0.18],
-      [0.0, -0.20],
-    ],
-    0.03,
-    0.014,
-    dorsalMat
-  );
-  dorsal2.rotation.y = Math.PI / 2;
-  dorsal2.position.set(0, -2.10, -0.24);
-  bodyPivot.add(dorsal2);
-
-  for (const sx of [-1, 1]) {
-    const pec = makeExtrudedOrganic(
+    const cheek = makeBeveledPlate(
       [
-        [0.0, 0.28],
-        [0.54, -0.06, 1.16, -0.68],
-        [0.86, -0.80, 0.36, -0.38],
-        [0.06, -0.20, 0.0, -0.30],
+        [0.0, 0.38],
+        [0.26, 0.22],
+        [0.24, -0.34],
+        [0.06, -0.58],
+        [-0.08, -0.44],
+        [-0.06, 0.14],
       ],
-      0.044,
-      0.018,
-      dorsalMat
+      0.16,
+      0.035,
+      redArmorMat
     );
-    // Embedded cleanly in lower belly flanks, sweeping down-right (+Z) just like Mark's red sketch!
-    pec.rotation.y = sx > 0 ? -Math.PI * 0.44 : Math.PI + Math.PI * 0.44;
-    pec.rotation.z = sx * 0.18;
-    pec.position.set(sx * 0.30, -0.82, 0.36);
-    bodyPivot.add(pec);
+    cheek.position.set(sx * 0.49, -0.06, 0.18);
+    cheek.rotation.y = sx * 0.56;
+    cheek.rotation.z = sx * 0.08;
+    root.add(cheek);
+
+    const earCap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 16), redArmorMat);
+    earCap.rotation.z = Math.PI / 2;
+    earCap.position.set(sx * 0.57, -0.02, -0.04);
+    root.add(earCap);
   }
+
+  // Crimson armored chin guard frame underneath faceplate
+  const chinFrame = makeBeveledPlate(
+    [
+      [-0.34, 0.08],
+      [0.34, 0.08],
+      [0.24, -0.24],
+      [-0.24, -0.24],
+    ],
+    0.22,
+    0.035,
+    redArmorMat
+  );
+  chinFrame.position.set(0, -0.56, 0.26);
+  chinFrame.rotation.x = 0.22;
+  root.add(chinFrame);
+
+  // 2. ICONIC SCULPTED RUSTY-GOLD IRON MAN FACEPLATE (forehead + angry angled brows + cheekbones + jaw!)
+  const upperFace = makeBeveledPlate(
+    [
+      [-0.36, 0.44],
+      [-0.16, 0.44],
+      [-0.11, 0.33],
+      [0.11, 0.33],
+      [0.16, 0.44],
+      [0.36, 0.44],
+      [0.44, 0.16],
+      [0.38, 0.02],
+      [0.08, -0.06],
+      [-0.08, -0.06],
+      [-0.38, 0.02],
+      [-0.44, 0.16],
+    ],
+    0.11,
+    0.028,
+    goldFaceMat
+  );
+  upperFace.position.set(0, 0.26, 0.48);
+  upperFace.rotation.x = -0.14;
+  root.add(upperFace);
+
+  // Sculpted angled cheekbone & nose-bridge mid-faceplate
+  const midFace = makeBeveledPlate(
+    [
+      [-0.42, 0.12],
+      [-0.10, 0.06],
+      [0.10, 0.06],
+      [0.42, 0.12],
+      [0.44, -0.08],
+      [0.30, -0.44],
+      [0.16, -0.44],
+      [0.12, -0.34],
+      [-0.12, -0.34],
+      [-0.16, -0.44],
+      [-0.30, -0.44],
+      [-0.44, -0.08],
+    ],
+    0.12,
+    0.028,
+    goldFaceMat
+  );
+  midFace.position.set(0, -0.14, 0.46);
+  midFace.rotation.x = 0.08;
+  root.add(midFace);
+
+  // Central sculpted nose-bridge wedge
+  const nose = makeBeveledPlate(
+    [
+      [-0.085, 0.18],
+      [0.085, 0.18],
+      [0.06, -0.18],
+      [-0.06, -0.18],
+    ],
+    0.10,
+    0.022,
+    goldFaceMat
+  );
+  nose.position.set(0, -0.02, 0.54);
+  nose.rotation.x = -0.05;
+  root.add(nose);
+
+  // Lower rusty-gold chin block below the mouth slit
+  const chinPlate = makeBeveledPlate(
+    [
+      [-0.20, 0.07],
+      [0.20, 0.07],
+      [0.15, -0.14],
+      [-0.15, -0.14],
+    ],
+    0.12,
+    0.024,
+    goldFaceMat
+  );
+  chinPlate.position.set(0, -0.50, 0.43);
+  chinPlate.rotation.x = 0.22;
+  root.add(chinPlate);
+
+  // Iconic horizontal dark recessed mouth-vent slit (clearly sitting in front of chin seam!)
+  const mouthSlit = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.052, 0.12), darkRecessMat);
+  mouthSlit.position.set(0, -0.37, 0.52);
+  root.add(mouthSlit);
+
+  // 3. SIGNATURE ANGLED TRAPEZOID GLOWING EYE SLITS (seated cleanly proud of the faceplate so BOTH eyes glow!)
+  const leftEyeMat = new THREE.MeshStandardMaterial({
+    color: 0xe6fdff,
+    emissive: new THREE.Color(0x7cf0ff),
+    emissiveIntensity: 2.6,
+    roughness: 0.08,
+  });
+  const rightEyeMat = new THREE.MeshStandardMaterial({
+    color: 0xe6fdff,
+    emissive: new THREE.Color(0x7cf0ff),
+    emissiveIntensity: 2.1,
+    roughness: 0.08,
+  });
 
   for (const sx of [-1, 1]) {
-    const pel = makeExtrudedOrganic(
+    const socket = makeBeveledPlate(
       [
-        [0.0, 0.14],
-        [0.36, -0.22],
-        [0.18, -0.26],
-        [0.0, -0.14],
+        [-0.165, 0.068],
+        [0.165, 0.014],
+        [0.145, -0.064],
+        [-0.145, -0.042],
       ],
-      0.028,
-      0.012,
-      dorsalMat
+      0.045,
+      0.008,
+      darkRecessMat
     );
-    pel.rotation.y = sx > 0 ? -Math.PI * 0.44 : Math.PI + Math.PI * 0.44;
-    pel.position.set(sx * 0.20, -1.78, 0.22);
-    bodyPivot.add(pel);
+    socket.position.set(sx * 0.215, 0.065, 0.568);
+    socket.rotation.y = sx * 0.22;
+    if (sx < 0) socket.scale.x = -1;
+    root.add(socket);
+
+    const lens = makeBeveledPlate(
+      [
+        [-0.135, 0.044],
+        [0.135, 0.008],
+        [0.12, -0.040],
+        [-0.115, -0.024],
+      ],
+      0.03,
+      0.006,
+      sx < 0 ? leftEyeMat : rightEyeMat
+    );
+    lens.position.set(sx * 0.215, 0.065, 0.594);
+    lens.rotation.y = sx * 0.22;
+    if (sx < 0) lens.scale.x = -1;
+    root.add(lens);
   }
 
-  // =========================================================================
-  // 3. HUGE SWEEPING CRESCENT CAUDAL (TAIL) FIN IN YZ PLANE HANGING DOWNWARD!
-  // =========================================================================
-  const tailPivot = new THREE.Group();
-  tailPivot.position.set(0, -2.58, 0);
-  bodyPivot.add(tailPivot);
-
-  const tailFin = makeExtrudedOrganic(
-    [
-      [0.08, 0.20],
-      [0.48, -0.26, 0.98, -1.04],
-      [0.72, -1.00, 0.34, -0.56],
-      [0.08, -0.38, -0.18, -0.60],
-      [-0.54, -0.86, -0.74, -0.72],
-      [-0.48, -0.28, -0.10, 0.16],
-    ],
-    0.052,
-    0.024,
-    dorsalMat
-  );
-  tailFin.rotation.y = Math.PI / 2;
-  tailFin.position.set(0, -0.50, -0.06);
-  tailPivot.add(tailFin);
-
-  root.userData = { bodyPivot, tailPivot };
+  root.userData = { leftEyeMat, rightEyeMat };
   return root;
+}
+
+// ============================================================================
+// CLASSIC CAST-IRON HEX GYM DUMBBELLS FOR THE SEABED!
+// ============================================================================
+function createRustyDumbbell(plateTex, scale = 1.0, hexColor = 0x2a2f36) {
+  const group = new THREE.Group();
+
+  // Regular hexagon extruded with crisp bevels for authentic pro gym hex dumbbell silhouette
+  const hexShape = new THREE.Shape();
+  const r = 0.34;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) hexShape.moveTo(x, y);
+    else hexShape.lineTo(x, y);
+  }
+  hexShape.closePath();
+
+  const bellGeo = new THREE.ExtrudeGeometry(hexShape, {
+    depth: 0.26,
+    bevelEnabled: true,
+    bevelThickness: 0.045,
+    bevelSize: 0.038,
+    bevelSegments: 2,
+  });
+  bellGeo.center();
+  bellGeo.rotateY(Math.PI / 2);
+
+  const bellMat = new THREE.MeshStandardMaterial({
+    color: hexColor,
+    bumpMap: plateTex.bumpMap,
+    bumpScale: 0.028,
+    roughnessMap: plateTex.roughnessMap,
+    metalness: 0.84,
+    roughness: 0.50,
+  });
+
+  const leftBell = new THREE.Mesh(bellGeo, bellMat);
+  leftBell.position.set(-0.46, 0, 0);
+  group.add(leftBell);
+
+  const rightBell = new THREE.Mesh(bellGeo, bellMat);
+  rightBell.position.set(0.46, 0, 0);
+  group.add(rightBell);
+
+  // Knurled steel ergonomic handle + machined collars
+  const handleMat = new THREE.MeshStandardMaterial({
+    color: 0x8f9aa6,
+    bumpMap: plateTex.bumpMap,
+    bumpScale: 0.015,
+    metalness: 0.92,
+    roughness: 0.28,
+  });
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.72, 14), handleMat);
+  handle.rotation.z = Math.PI / 2;
+  group.add(handle);
+
+  for (const sx of [-1, 1]) {
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.06, 12), bellMat);
+    collar.rotation.z = Math.PI / 2;
+    collar.position.set(sx * 0.30, 0, 0);
+    group.add(collar);
+  }
+
+  group.scale.setScalar(scale);
+  return group;
 }
 
 // ============================================================================
@@ -1384,6 +1935,11 @@ export class ChainHub3D {
     this.treasureGlow.position.set(0.8, -16.2, 2.4);
     this.scene.add(this.treasureGlow);
 
+    // Dynamic electric-blue Thor lightning flash PointLight positioned right over Mjölnir!
+    this.thorLight = new THREE.PointLight(0x3ec8ff, 95, 22, 1.45);
+    this.thorLight.position.set(-3.2, -15.4, 0.9);
+    this.scene.add(this.thorLight);
+
     this.postScene = new THREE.Scene();
     this.postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.postMat = createUnderwaterPostMaterial(this.sceneRT.texture);
@@ -1483,17 +2039,11 @@ export class ChainHub3D {
     this.topPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, false));
     this.sculptureGroup.add(this.topPlatePivot);
 
-    // 2. BOTTOM HANGING VERTICAL RUSTY 20 KG PLATE + SHARK SWALLOWING ITS LOWER RIM IN ITS JAWS!
+    // 2. BOTTOM HANGING VERTICAL RUSTY 20 KG PLATE SUSPENDED CLEANLY ABOVE THE TREASURE SEABED!
     this.bottomPlatePivot = new THREE.Group();
-    this.bottomPlatePivot.position.set(0, -11.95, -0.35);
+    this.bottomPlatePivot.position.set(0, -13.15, -0.35);
     this.bottomPlatePivot.add(createVerticalRustyPlate(rustyTex, 0.96));
     this.bottomPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, true));
-
-    // Shark jaws open strictly along Z (the exact plate thickness!) -> plate sits INSIDE its mouth from every angle!
-    this.sharkGroup = createHangingShark();
-    this.sharkGroup.position.set(0, -2.04, 0);
-    this.sharkGroup.rotation.y = 0;
-    this.bottomPlatePivot.add(this.sharkGroup);
     this.sculptureGroup.add(this.bottomPlatePivot);
 
     // 3. TWO LONG CHAOTIC INTERTWINED SWAYING UNDERWATER CHAINS (TOP PLATE -> BOTTOM PLATE!)
@@ -1666,13 +2216,13 @@ export class ChainHub3D {
     const tex05 = createRustyPlateTextures('5 KG', 'darkIron', 88404);
 
     const sunkenPlates = [
-      { tex: tex25, rim: 0x6b321b, x: -3.6, z: 1.3, yOff: 0.24, rx: 0.34, ry: 0.65, rz: 0.28, s: 0.94 },
-      { tex: tex15, rim: 0x383e47, x: -2.0, z: 2.9, yOff: 0.08, rx: 1.48, ry: 0.22, rz: -0.18, s: 0.72 },
-      { tex: rustyTex, rim: 0x5c4132, x: 3.4, z: 1.6, yOff: 0.12, rx: 1.52, ry: -0.40, rz: 0.12, s: 0.82 },
-      { tex: tex10, rim: 0x3b4d3f, x: 1.4, z: 3.4, yOff: 0.14, rx: 1.36, ry: -0.78, rz: -0.26, s: 0.56 },
-      { tex: tex15, rim: 0x383e47, x: -2.4, z: -3.1, yOff: 0.18, rx: -0.45, ry: 0.95, rz: 0.22, s: 0.76 },
-      { tex: tex25, rim: 0x6b321b, x: 2.8, z: -2.7, yOff: 0.16, rx: 0.52, ry: -0.58, rz: -0.30, s: 0.88 },
-      { tex: tex05, rim: 0x444b55, x: -0.6, z: 3.8, yOff: 0.07, rx: 1.44, ry: 0.80, rz: 0.16, s: 0.46 },
+      { tex: tex25, rim: 0x6b321b, x: -4.8, z: -1.6, yOff: 0.24, rx: 0.34, ry: 0.65, rz: 0.28, s: 0.90 },
+      { tex: tex15, rim: 0x383e47, x: -2.4, z: 3.4, yOff: 0.06, rx: 0.58, ry: 0.28, rz: -0.22, s: 0.68 },
+      { tex: rustyTex, rim: 0x5c4132, x: 3.6, z: 1.6, yOff: 0.12, rx: 1.52, ry: -0.40, rz: 0.12, s: 0.80 },
+      { tex: tex10, rim: 0x3b4d3f, x: 1.5, z: 3.8, yOff: 0.14, rx: 1.36, ry: -0.78, rz: -0.26, s: 0.56 },
+      { tex: tex15, rim: 0x383e47, x: -2.2, z: -3.2, yOff: 0.18, rx: -0.45, ry: 0.95, rz: 0.22, s: 0.76 },
+      { tex: tex25, rim: 0x6b321b, x: 2.9, z: -2.7, yOff: 0.16, rx: 0.52, ry: -0.58, rz: -0.30, s: 0.88 },
+      { tex: tex05, rim: 0x444b55, x: -0.7, z: 4.1, yOff: 0.07, rx: 1.44, ry: 0.80, rz: 0.16, s: 0.46 },
     ];
     sunkenPlates.forEach((sp) => {
       const p = createVerticalRustyPlate(sp.tex, sp.s, sp.rim);
@@ -1680,6 +2230,45 @@ export class ChainHub3D {
       p.position.set(sp.x, py, sp.z);
       p.rotation.set(sp.rx, sp.ry, sp.rz);
       seabedGroup.add(p);
+    });
+
+    // 4E. MJÖLNIR (THOR'S HAMMER) ON A DARK MOUND ON THE LEFT WITH LIVE ELECTRIC LIGHTNING STRIKES!
+    this.mjolnirGroup = createMjolnirWithMound();
+    const mjX = -3.15;
+    const mjZ = 1.25;
+    const mjY = evalSeabedHeight(mjX, mjZ) - 0.15;
+    this.mjolnirGroup.position.set(mjX, mjY, mjZ);
+    this.mjolnirGroup.rotation.y = 0.88; // Angled heroically toward bottom-seabed camera!
+    this.mjolnirGroup.scale.setScalar(1.06);
+    seabedGroup.add(this.mjolnirGroup);
+
+    // 4F. WEATHERED RUSTY IRON MAN MASK HALF-BURIED IN THE CENTER GOLD COINS (EXACT SKETCH SPOT!)
+    this.ironManMask = createRustyIronManMask();
+    const imX = 0.85;
+    const imZ = 1.15;
+    const imY = evalSeabedHeight(imX, imZ) + 0.56;
+    this.ironManMask.position.set(imX, imY, imZ);
+    // Resting tilted back in the gold coins looking right up at the viewer!
+    this.ironManMask.rotation.set(-0.34, 0.62, -0.15);
+    this.ironManMask.scale.setScalar(1.26);
+    seabedGroup.add(this.ironManMask);
+
+    // 4G. 7 HEAVY CAST-IRON HEX GYM DUMBBELLS SCATTERED NATURALLY ACROSS THE COIN SEABED!
+    const dumbbellPlacements = [
+      { x: -0.65, z: 2.35, yOff: 0.28, rx: 0.12, ry: 0.48, rz: 0.14, s: 1.08, col: 0x2a2f36 },
+      { x: 2.35, z: 2.25, yOff: 0.30, rx: -0.16, ry: -0.68, rz: -0.18, s: 1.16, col: 0x3b2c25 },
+      { x: 2.15, z: 0.25, yOff: 0.32, rx: 0.14, ry: 0.92, rz: -0.16, s: 1.14, col: 0x323942 },
+      { x: -1.45, z: 0.35, yOff: 0.32, rx: 0.18, ry: 1.12, rz: 0.24, s: 1.02, col: 0x262c32 },
+      { x: 2.75, z: -0.85, yOff: 0.28, rx: -0.12, ry: 0.25, rz: 0.15, s: 1.18, col: 0x352b24 },
+      { x: -1.10, z: -1.75, yOff: 0.26, rx: 0.22, ry: -0.82, rz: -0.12, s: 0.96, col: 0x2e353d },
+      { x: 0.35, z: 2.95, yOff: 0.26, rx: 0.08, ry: 1.42, rz: -0.16, s: 0.92, col: 0x3f2e24 },
+    ];
+    dumbbellPlacements.forEach((db) => {
+      const mesh = createRustyDumbbell(rustyTex, db.s, db.col);
+      const dy = evalSeabedHeight(db.x, db.z) + db.yOff;
+      mesh.position.set(db.x, dy, db.z);
+      mesh.rotation.set(db.rx, db.ry, db.rz);
+      seabedGroup.add(mesh);
     });
 
     // 4D. 7 HEAVY LOOSE RUSTY CHAINS SNAKING ACROSS THE GOLD COINS & DRAPED OVER THE FALLEN PLATES!
@@ -2217,20 +2806,20 @@ export class ChainHub3D {
     this.topPlatePivot.rotation.y = Math.sin(t * 0.38) * 0.25 + this.pointerNorm.x * 0.12;
     this.topPlatePivot.rotation.z = Math.cos(t * 0.62) * 0.06;
 
-    this.bottomPlatePivot.position.y = -11.95 + Math.cos(t * 0.75) * 0.14;
-    // Exact edge-on / 3/4 side-profile angle (~2.19 rad = camAngle + 90°) so plate sits INSIDE the shark's open mouth
-    // with dorsal fin on the left, teeth clamping BOTH faces of the plate, and crescent tail clearly silhouetted!
-    this.bottomPlatePivot.rotation.y = 2.18 - Math.sin(t * 0.34) * 0.16 - this.pointerNorm.x * 0.1;
+    this.bottomPlatePivot.position.y = -13.15 + Math.cos(t * 0.75) * 0.14;
+    this.bottomPlatePivot.rotation.y = 0.72 - Math.sin(t * 0.34) * 0.22 - this.pointerNorm.x * 0.12;
     this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.05;
 
-    // Live underwater thrashing/swaying of the hanging shark clamped onto the bottom plate!
-    if (this.sharkGroup?.userData) {
-      const { bodyPivot, tailPivot } = this.sharkGroup.userData;
-      this.sharkGroup.rotation.x = Math.sin(t * 1.35) * 0.05;
-      bodyPivot.rotation.x = Math.sin(t * 1.65 - 0.5) * 0.09;
-      bodyPivot.rotation.z = Math.cos(t * 1.15) * 0.06;
-      tailPivot.rotation.z = Math.sin(t * 2.4 - 1.2) * 0.30;
-      tailPivot.rotation.x = Math.sin(t * 1.9 - 0.8) * 0.10;
+    // Live crackling electric lightning bolts hitting Mjölnir + flickering damaged Iron Man eyes!
+    let lightningFlash = 0.5;
+    if (this.mjolnirGroup?.userData?.updateLightning) {
+      lightningFlash = this.mjolnirGroup.userData.updateLightning(t);
+    }
+    if (this.ironManMask?.userData) {
+      const { leftEyeMat, rightEyeMat } = this.ironManMask.userData;
+      leftEyeMat.emissiveIntensity = 1.65 + Math.sin(t * 2.2) * 0.22;
+      const flicker = Math.sin(t * 17.0) * Math.sin(t * 29.0);
+      rightEyeMat.emissiveIntensity = flicker > 0.42 ? 0.18 : 1.45 + Math.sin(t * 4.5) * 0.25;
     }
 
     // 2. Live chaotic intertwined swaying chains connecting both rusty plates!
@@ -2296,6 +2885,10 @@ export class ChainHub3D {
     if (this.treasureGlow) {
       this.treasureGlow.intensity = THREE.MathUtils.lerp(45, 165, abyssExtra) * mobLightBoost;
       this.treasureGlow.position.set(Math.sin(camAngle + 0.4) * 3.4, -16.2, Math.cos(camAngle + 0.4) * 3.4);
+    }
+    if (this.thorLight) {
+      this.thorLight.intensity = (35 + lightningFlash * 220) * THREE.MathUtils.lerp(0.25, 1.0, abyssExtra) * mobLightBoost;
+      this.thorLight.position.set(-2.9, -15.3, 1.05);
     }
 
     // Update shaders
