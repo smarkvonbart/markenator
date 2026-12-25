@@ -35,12 +35,68 @@ function boot() {
   gsap.ticker.lagSmoothing(0);
 
   // =========================================================================
+  // 0. PRELOADER CONTROLLER — LOCKS SCREEN UNTIL HERO CANVAS + FONTS ARE READY
+  // =========================================================================
+  const preloaderEl = document.getElementById('site-preloader');
+  const preloaderBrand = document.getElementById('preloader-brand');
+  const preloaderBar = document.getElementById('preloader-bar');
+  const preloaderSpark = document.getElementById('preloader-spark');
+  const preloaderPct = document.getElementById('preloader-pct');
+  const preloaderStatus = document.getElementById('preloader-status');
+
+  const preloaderStart = performance.now();
+  let heroTexturesPct = 0;
+  let heroPainted = false;
+  let fontsReady = false;
+  let videoReady = false;
+  let preloaderDismissed = false;
+  let displayPct = 0;
+
+  if (preloaderEl) {
+    lenis.stop();
+  }
+
+  const updatePreloaderUI = (pct) => {
+    const clamped = Math.max(0, Math.min(100, pct));
+    const rounded = Math.round(clamped);
+    if (preloaderBrand) preloaderBrand.style.setProperty('--load-pct', `${clamped.toFixed(1)}%`);
+    if (preloaderBar) preloaderBar.style.width = `${clamped.toFixed(1)}%`;
+    if (preloaderSpark) preloaderSpark.style.left = `${clamped.toFixed(1)}%`;
+    if (preloaderPct) preloaderPct.textContent = `${String(rounded).padStart(2, '0')}%`;
+    if (preloaderStatus) {
+      if (rounded < 35) preloaderStatus.textContent = 'LOADING HERO';
+      else if (rounded < 75) preloaderStatus.textContent = 'CALIBRATING 3D';
+      else if (rounded < 100) preloaderStatus.textContent = 'PREPARING STAGE';
+      else preloaderStatus.textContent = 'READY';
+    }
+  };
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      fontsReady = true;
+    });
+  } else {
+    fontsReady = true;
+  }
+
+  // =========================================================================
   // 1. HERO WEBGL ENGINE + SCROLL-SCRUBBED AUTOGRAPH (100% INTACT)
   // =========================================================================
   const heroGL = new LandoHeroGL(document.getElementById('hero-canvas'), {
     ironSrc: './images/hero-iron.png?v=6',
     sailSrc: './images/hero-sail.png?v=6',
     wireSrc: './images/gear-wireframe.png?v=6',
+    onProgress: (p) => {
+      heroTexturesPct = p;
+    },
+    onReady: () => {
+      // Wait 2 animation frames after texture upload + wall typography render so GPU buffer is 100% painted
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          heroPainted = true;
+        });
+      });
+    },
   });
 
   const strokes = Array.from(document.querySelectorAll('.sig-stroke'));
@@ -60,7 +116,79 @@ function boot() {
   const progressBar = document.getElementById('scroll-progress-bar');
 
   if (bgVideo) {
+    if (bgVideo.readyState >= 2) {
+      videoReady = true;
+    } else {
+      const markVid = () => {
+        videoReady = true;
+      };
+      bgVideo.addEventListener('loadeddata', markVid, { once: true });
+      bgVideo.addEventListener('canplay', markVid, { once: true });
+      bgVideo.addEventListener('error', markVid, { once: true });
+    }
     bgVideo.play().catch(() => {});
+  } else {
+    videoReady = true;
+  }
+
+  // Smooth preloader animation loop: tracks real loading + guarantees zero video flash!
+  if (preloaderEl) {
+    const minDuration = prefersReduced ? 120 : 1250;
+    const videoMaxWait = 2400; // never stall forever on slow connections waiting for 15MB background video
+    const hardTimeout = 6500;
+
+    const dismissPreloader = () => {
+      if (preloaderDismissed) return;
+      preloaderDismissed = true;
+      updatePreloaderUI(100);
+      preloaderEl.classList.add('is-complete');
+
+      // Re-draw Hero chalk typography once fonts are definitely ready before lifting curtain
+      heroGL._renderWallTextTextures();
+      heroGL.resetIdleTimer();
+
+      setTimeout(() => {
+        window.scrollTo(0, 0);
+        lenis.scrollTo(0, { immediate: true, force: true });
+        document.documentElement.classList.remove('is-loading');
+        preloaderEl.classList.add('is-done');
+        lenis.start();
+        ScrollTrigger.refresh();
+
+        setTimeout(() => {
+          preloaderEl.classList.add('is-hidden');
+        }, 900);
+      }, prefersReduced ? 40 : 180);
+    };
+
+    const tickLoader = () => {
+      if (preloaderDismissed) return;
+      const elapsed = performance.now() - preloaderStart;
+      const videoGate = videoReady || elapsed >= videoMaxWait;
+      const allReady = (heroPainted && fontsReady && videoGate) || elapsed >= hardTimeout;
+
+      // Smooth cinematic sweep capped by minDuration on fast networks, gated by real assets on slow networks
+      const timeEase = Math.min(1, elapsed / minDuration);
+      const timeCap = (1 - Math.pow(1 - timeEase, 2.2)) * 100;
+      const rawTarget =
+        10 +
+        heroTexturesPct * 56 +
+        (fontsReady ? 14 : 0) +
+        (heroPainted ? 12 : 0) +
+        (videoGate ? 8 : 0);
+
+      const gatedTarget = allReady ? Math.min(100, timeCap) : Math.min(96, rawTarget, timeCap);
+      displayPct += (gatedTarget - displayPct) * 0.16;
+
+      if (allReady && elapsed >= minDuration && displayPct >= 98.5) {
+        dismissPreloader();
+        return;
+      }
+
+      updatePreloaderUI(displayPct);
+      requestAnimationFrame(tickLoader);
+    };
+    requestAnimationFrame(tickLoader);
   }
 
   if (progressBar) {

@@ -300,6 +300,7 @@ export class LandoHeroGL {
     this.sailSrc = options.sailSrc || './images/hero-sail.png';
     this.wireSrc = options.wireSrc || './images/gear-wireframe.png';
     this.onReady = options.onReady || (() => {});
+    this.onProgress = options.onProgress || (() => {});
 
     this.gl = canvas.getContext('webgl', {
       alpha: true,
@@ -591,9 +592,11 @@ export class LandoHeroGL {
   }
 
   _loadTextures() {
-    const done = () => {
-      this.loaded += 1;
-      if (this.loaded === 3 && this.gl) {
+    let settled = false;
+    const finishIfReady = () => {
+      if (settled) return;
+      if (this.loaded >= 3 && this.gl) {
+        settled = true;
         this.imgW = this.ironImg.naturalWidth || 1448;
         this.imgH = this.ironImg.naturalHeight || 1086;
         this._uploadTexture(this.ironImg, 0);
@@ -604,16 +607,35 @@ export class LandoHeroGL {
         this.gl.uniform1i(this.uWireTex, 2);
         this.gl.uniform2f(this.uImgRes, this.imgW, this.imgH);
         this.resize();
+        // Paint the first opaque frame immediately BEFORE firing onReady so preloader never reveals empty canvas!
+        this._render(performance.now());
         this.onReady();
         this._loop();
       }
     };
+    const done = () => {
+      this.loaded += 1;
+      this.onProgress(Math.min(1, this.loaded / 3));
+      finishIfReady();
+    };
     this.ironImg.onload = done;
     this.sailImg.onload = done;
     this.wireImg.onload = done;
+    this.ironImg.onerror = done;
+    this.sailImg.onerror = done;
+    this.wireImg.onerror = done;
     this.ironImg.src = this.ironSrc;
     this.sailImg.src = this.sailSrc;
     this.wireImg.src = this.wireSrc;
+  }
+
+  resetIdleTimer() {
+    const now = performance.now();
+    this.lastUserInteraction = now - (this.idleDelayMs - 950);
+    this.zigzagActive = false;
+    this.zigzagCooldownUntil = now + 950;
+    this.zigzagLastX = null;
+    this.zigzagLastY = null;
   }
 
   resize() {

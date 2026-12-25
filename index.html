@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="is-loading">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -23,12 +23,60 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./src/styles/main.css" />
+    <style>
+      /* Critical first-paint preloader shield — prevents ANY flash of video/canvas before assets are ready */
+      html.is-loading,
+      html.is-loading body {
+        overflow: hidden !important;
+        background: #04070d !important;
+      }
+      #site-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: #04070d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    </style>
     <script>
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       window.scrollTo(0, 0);
     </script>
   </head>
   <body>
+    <!-- Fullscreen Dark Markenator Preloader -->
+    <div class="site-preloader" id="site-preloader" role="status" aria-live="polite" aria-label="Загрузка Markenator">
+      <div class="preloader-bg" aria-hidden="true">
+        <div class="preloader-glow"></div>
+        <div class="preloader-grid"></div>
+      </div>
+
+      <div class="preloader-core">
+        <div class="preloader-eyebrow">
+          <span class="preloader-dot"></span>
+          <span>IRON &amp; SAILING · 420</span>
+        </div>
+
+        <div class="preloader-brand" id="preloader-brand" style="--load-pct: 0%">
+          <span class="preloader-brand__ghost" aria-hidden="true">MARKENATOR</span>
+          <span class="preloader-brand__fill">MARKENATOR</span>
+          <span class="preloader-brand__beam" aria-hidden="true"></span>
+        </div>
+
+        <div class="preloader-meter">
+          <div class="preloader-rail">
+            <div class="preloader-rail__fill" id="preloader-bar"></div>
+            <div class="preloader-rail__spark" id="preloader-spark"></div>
+          </div>
+          <div class="preloader-meta">
+            <span class="preloader-status" id="preloader-status">INITIALIZING</span>
+            <span class="preloader-pct" id="preloader-pct">00%</span>
+          </div>
+        </div>
+      </div>
+    </div>
     <!-- Scroll Progress Hairline -->
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true">
       <div class="scroll-progress__bar" id="scroll-progress-bar"></div>
