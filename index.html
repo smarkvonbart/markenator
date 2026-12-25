@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05080f" />
+    <title>MARK BARTOSH — Markenator | Iron &amp; Sailing</title>
+    <meta
+      name="description"
+      content="Бартош Марк (@bartosh_mark) — 16 лет, 9 лет в парусном спорте (КМС), 2 года живу тренажёрным залом."
+    />
+    <meta property="og:title" content="MARK BARTOSH — Markenator | Iron & Sailing" />
+    <meta
+      property="og:description"
+      content="16 лет · 9 лет парус (КМС, класс 420) · 2 года natural в зале · Калининград"
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600;1,700&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=Permanent+Marker&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/styles/main.css" />
+    <script>
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      window.scrollTo(0, 0);
+    </script>
+  </head>
+  <body>
+    <!-- Scroll Progress Hairline -->
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true">
+      <div class="scroll-progress__bar" id="scroll-progress-bar"></div>
+    </div>
+
+    <!-- Fixed Minimal Header (exact landonorris.com layout) -->
+    <header class="lando-header" id="lando-header">
+      <a href="#hero" class="lando-wordmark" aria-label="Mark Bartosh">
+        <span class="lando-wordmark__first">MARK</span>
+        <span class="lando-wordmark__last">BARTOSH</span>
+      </a>
+
+      <div class="lando-monogram" aria-hidden="true">MB</div>
+
+      <div class="lando-header-right">
+        <a
+          href="https://www.instagram.com/bartosh_mark/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="lando-pill-btn"
+        >
+          <span>INSTA</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <button class="lando-menu-btn" id="menu-btn" type="button" aria-label="Меню" aria-expanded="false">
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Fullscreen Navigation Drawer -->
+    <nav class="nav-drawer" id="nav-drawer" aria-hidden="true" data-lenis-prevent>
+      <div class="nav-drawer__inner">
+        <a href="#hero" class="nav-jump">ГЛАВНАЯ</a>
+        <a href="#hub-stage" class="nav-jump">3D-СЦЕНА</a>
+        <button type="button" class="nav-jump" data-open-chapter="about">ОБО МНЕ</button>
+        <button type="button" class="nav-jump" data-open-chapter="achievements">ДОСТИЖЕНИЯ</button>
+        <button type="button" class="nav-jump" data-open-chapter="sailing">SAILING</button>
+        <button type="button" class="nav-jump" data-open-chapter="friends">FRIENDS</button>
+        <button type="button" class="nav-jump nav-jump--red" data-open-chapter="pain-zone">PAIN ZONE</button>
+        <button type="button" class="nav-jump" data-open-chapter="collab">СОТРУДНИЧЕСТВО</button>
+        <button type="button" class="nav-jump nav-jump--red" data-open-chapter="survey">ОПРОС</button>
+        <div class="nav-drawer__socials">
+          <a href="https://www.instagram.com/bartosh_mark/" target="_blank" rel="noopener noreferrer">INSTAGRAM ↗</a>
+          <a href="https://www.youtube.com/@themarkenator" target="_blank" rel="noopener noreferrer">YOUTUBE ↗</a>
+          <a href="https://www.threads.com/@bartosh_mark" target="_blank" rel="noopener noreferrer">THREADS ↗</a>
+        </div>
+      </div>
+    </nav>
+
+    <main>
+      <!-- ===================================================================
+           1. HERO — INTERACTIVE BRICK -> SKY-BLUE WEBGL + STORM VIDEO + AUTOGRAPH
+           (100% INTACT)
+           =================================================================== -->
+      <section class="hero-track" id="hero">
+        <div class="hero-sticky">
+          <div class="hero-dark-backdrop" id="hero-dark-backdrop" aria-hidden="true">
+            <video
+              class="hero-bg-video"
+              id="hero-bg-video"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="auto"
+            >
+              <source src="./video/hero-bg-1223.mp4" type="video/mp4" />
+            </video>
+            <div class="hero-bg-video-scrim"></div>
+
+            <svg class="hero-dark-topo" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+              <path d="M-80 220 C220 90, 520 380, 860 210 C1150 65, 1340 240, 1540 160" />
+              <path d="M-120 480 C260 320, 480 650, 890 450 C1180 310, 1320 560, 1540 440" />
+              <path d="M-60 760 C310 610, 620 860, 990 680 C1230 560, 1380 780, 1520 710" />
+              <path d="M180 -60 C260 240, 90 540, 320 940" />
+              <path d="M1180 -60 C1040 260, 1260 560, 1080 960" />
+            </svg>
+
+            <div class="hero-marquee" id="hero-marquee">
+              <div class="hero-marquee__row hero-marquee__row--top">
+                <span>MARKENATOR · IRON &amp; SPORT · 16 ЛЕТ · 2 ГОДА NATURAL · </span>
+                <span>MARKENATOR · IRON &amp; SPORT · 16 ЛЕТ · 2 ГОДА NATURAL · </span>
+              </div>
+              <div class="hero-marquee__row hero-marquee__row--bottom">
+                <span>9 ЛЕТ ПАРУС · КМС · КЛАСС 420 · КАЛИНИНГРАД · </span>
+                <span>9 ЛЕТ ПАРУС · КМС · КЛАСС 420 · КАЛИНИНГРАД · </span>
+              </div>
+            </div>
+          </div>
+
+          <canvas
+            id="hero-canvas"
+            class="hero-gl"
+            aria-label="Интерактивный портрет Марка Бартоша"
+          ></canvas>
+
+          <aside class="lando-corner-card" id="lando-corner-card" aria-label="Статус атлета">
+            <span class="lando-corner-card__label">ATHLETE</span>
+            <strong class="lando-corner-card__val">КМС · 420</strong>
+            <div class="lando-corner-card__divider"></div>
+            <span class="lando-corner-card__sub">9 ЛЕТ ПАРУС<br />2 ГОДА NATURAL</span>
+          </aside>
+
+          <div class="hero-sign-meta" id="hero-sign-meta" aria-hidden="true">
+            <span class="hero-sign-meta__mono">MB</span>
+            <span class="hero-sign-meta__label">MARK BARTOSH · MARKENATOR</span>
+          </div>
+
+          <div class="hero-autograph" id="hero-autograph" aria-hidden="true">
+            <svg
+              class="autograph-svg"
+              viewBox="0 0 1170 1114"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <mask id="sig-reveal-mask" maskUnits="userSpaceOnUse">
+                  <rect x="0" y="0" width="1170" height="1114" fill="black" />
+                  <path
+                    class="sig-stroke"
+                    data-order="1"
+                    d="M 880 35 C 620 260, 290 420, 200 545 C 165 660, 205 845, 360 912 C 520 950, 628 790, 610 645"
+                    stroke="white"
+                    stroke-width="125"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    class="sig-stroke"
+                    data-order="2"
+                    d="M 332 420 C 395 570, 488 710, 455 832 C 420 905, 330 855, 360 715 C 392 565, 488 492, 565 512"
+                    stroke="white"
+                    stroke-width="125"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    class="sig-stroke"
+                    data-order="3"
+                    d="M 555 470 C 585 595, 635 718, 686 650 C 715 585, 710 435, 712 385 L 758 1025 M 715 510 C 745 410, 810 342, 846 385 C 898 458, 892 575, 755 605"
+                    stroke="white"
+                    stroke-width="125"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    class="sig-stroke"
+                    data-order="4"
+                    d="M 832 375 C 915 262, 1132 242, 1160 75 M 958 282 L 1018 545 C 960 568, 860 535, 835 425"
+                    stroke="white"
+                    stroke-width="125"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    class="sig-stroke"
+                    data-order="5"
+                    d="M 170 960 L 1160 202 M 182 960 L 1168 275"
+                    stroke="white"
+                    stroke-width="135"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <rect id="sig-full-lock" x="0" y="0" width="1170" height="1114" fill="white" opacity="0" />
+                </mask>
+              </defs>
+
+              <image
+                href="./images/signature-blue.png"
+                x="0"
+                y="0"
+                width="1170"
+                height="1114"
+                mask="url(#sig-reveal-mask)"
+              />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           2. UNDERWATER 3D CHAIN-SPINE HUB (ACTIVE THEORY STYLE)
+           =================================================================== -->
+      <section class="hub-stage" id="hub-stage" aria-label="Подводная 3D-сцена Markenator">
+        <div class="hub-sticky">
+          <canvas id="hub-canvas" class="hub-canvas"></canvas>
+
+          <!-- Minimal Bottom-Left Navigation -->
+          <aside class="at-left-nav" aria-label="Навигация по разделам">
+            <div class="at-left-nav__heading">ЧТО ТЫ ИЩЕШЬ?</div>
+            <ul class="at-left-nav__list" id="at-left-nav-list">
+              <li><button type="button" class="at-nav-link is-active" data-nav-chapter="about">-&gt; ОБО МНЕ</button></li>
+              <li><button type="button" class="at-nav-link" data-nav-chapter="achievements">-&gt; ДОСТИЖЕНИЯ</button></li>
+              <li><button type="button" class="at-nav-link" data-nav-chapter="sailing">-&gt; SAILING</button></li>
+              <li><button type="button" class="at-nav-link" data-nav-chapter="friends">-&gt; FRIENDS</button></li>
+              <li><button type="button" class="at-nav-link at-nav-link--red" data-nav-chapter="pain-zone">-&gt; PAIN ZONE</button></li>
+              <li><button type="button" class="at-nav-link" data-nav-chapter="collab">-&gt; СОТРУДНИЧЕСТВО</button></li>
+              <li><button type="button" class="at-nav-link at-nav-link--red" data-nav-chapter="survey">-&gt; ОПРОС</button></li>
+            </ul>
+            <button type="button" class="at-prompt-pill" data-open-chapter="survey">
+              ОСТАВИТЬ ИДЕЮ / ОПРОС…
+            </button>
+          </aside>
+
+          <!-- Minimal Bottom-Right Depth + Socials -->
+          <div class="at-right-meta">
+            <div class="at-live-status" id="hub-live-label">ГЛУБИНА -4M · SCROLL ↓</div>
+            <div class="at-socials">
+              <a href="https://www.instagram.com/bartosh_mark/" target="_blank" rel="noopener noreferrer">INSTA ↗</a>
+              <a href="https://www.youtube.com/@themarkenator" target="_blank" rel="noopener noreferrer">YOUTUBE ↗</a>
+              <a href="https://www.threads.com/@bartosh_mark" target="_blank" rel="noopener noreferrer">THREADS ↗</a>
+              <a href="#hero">НАВЕРХ ↑</a>
+            </div>
+          </div>
+
+          <div class="at-scroll-rail" aria-hidden="true">
+            <div class="at-scroll-rail__thumb" id="at-scroll-thumb"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =====================================================================
+         FROSTED UNDERWATER GLASS CHAPTER PORTAL
+         ===================================================================== -->
+    <div
+      class="chapter-modal"
+      id="chapter-modal"
+      aria-hidden="true"
+      role="dialog"
+      aria-modal="true"
+      data-lenis-prevent
+    >
+      <div class="chapter-modal__backdrop" data-close-modal></div>
+
+      <div class="chapter-modal__sheet" id="chapter-modal-sheet">
+        <div class="chapter-modal__water-sheen" aria-hidden="true"></div>
+
+        <!-- Real thick fractured glass edge cracks & corner chips (strictly along outer corners/margins, zero text obstruction!) -->
+        <div class="glass-fracture-layer" aria-hidden="true">
+          <!-- Top-Left chipped corner & branching crystal stress cracks -->
+          <svg class="glass-crack glass-crack--tl" viewBox="0 0 220 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="0,0 56,0 38,14 20,22 10,44 0,58" fill="rgba(195,238,255,0.12)" />
+            <polygon points="0,0 34,0 22,12 10,20 0,34" fill="rgba(4,9,18,0.42)" />
+            <polygon points="38,14 56,0 74,0 52,16" fill="rgba(220,246,255,0.08)" />
+            <g class="crack-shadow" stroke="rgba(2,7,15,0.72)" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M 12 22 L 38 14 L 78 24 L 118 14 L 154 22" stroke-width="1.5" />
+              <path d="M 38 14 L 62 34 L 96 42 L 122 58" stroke-width="1.2" />
+              <path d="M 20 22 L 26 56 L 14 96 L 26 134 L 12 168" stroke-width="1.4" />
+              <path d="M 26 56 L 46 78 L 40 108" stroke-width="1.0" />
+              <path d="M 78 24 L 98 10 L 130 4" stroke-width="0.9" />
+            </g>
+            <g class="crack-glint" stroke="rgba(218,246,255,0.62)" stroke-linecap="round" stroke-linejoin="round" transform="translate(1.1, 1.1)">
+              <path d="M 12 22 L 38 14 L 78 24 L 118 14 L 154 22" stroke-width="0.95" />
+              <path d="M 38 14 L 62 34 L 96 42 L 122 58" stroke-width="0.75" />
+              <path d="M 20 22 L 26 56 L 14 96 L 26 134 L 12 168" stroke-width="0.9" />
+              <path d="M 26 56 L 46 78 L 40 108" stroke-width="0.65" />
+              <path d="M 78 24 L 98 10 L 130 4" stroke-width="0.6" />
+            </g>
+            <polyline points="0,58 10,44 20,22 38,14 56,0" stroke="rgba(225,248,255,0.52)" stroke-width="1.15" />
+          </svg>
+
+          <!-- Top-Right chipped glass rim & forked edge fractures -->
+          <svg class="glass-crack glass-crack--tr" viewBox="0 0 210 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="210,0 162,0 176,13 192,24 200,46 210,62" fill="rgba(195,238,255,0.11)" />
+            <polygon points="210,0 182,0 190,14 202,26 210,38" fill="rgba(4,9,18,0.4)" />
+            <g class="crack-shadow" stroke="rgba(2,7,15,0.72)" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M 192 24 L 164 16 L 126 22 L 88 12" stroke-width="1.35" />
+              <path d="M 164 16 L 144 36 L 116 44" stroke-width="1.05" />
+              <path d="M 198 42 L 184 78 L 196 116 L 182 152" stroke-width="1.3" />
+              <path d="M 184 78 L 164 96" stroke-width="0.9" />
+            </g>
+            <g class="crack-glint" stroke="rgba(218,246,255,0.58)" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.0, 1.0)">
+              <path d="M 192 24 L 164 16 L 126 22 L 88 12" stroke-width="0.85" />
+              <path d="M 164 16 L 144 36 L 116 44" stroke-width="0.65" />
+              <path d="M 198 42 L 184 78 L 196 116 L 182 152" stroke-width="0.85" />
+              <path d="M 184 78 L 164 96" stroke-width="0.6" />
+            </g>
+            <polyline points="162,0 176,13 192,24 200,46 210,62" stroke="rgba(225,248,255,0.48)" stroke-width="1.1" />
+          </svg>
+
+          <!-- Bottom-Left heavy glass chip & radiating icy fracture web -->
+          <svg class="glass-crack glass-crack--bl" viewBox="0 0 250 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="0,210 0,142 14,158 28,176 52,188 78,198 98,210" fill="rgba(186,236,255,0.13)" />
+            <polygon points="0,210 0,168 18,182 38,196 62,210" fill="rgba(3,8,16,0.48)" />
+            <polygon points="28,176 52,188 44,168" fill="rgba(220,248,255,0.16)" />
+            <g class="crack-shadow" stroke="rgba(2,7,15,0.75)" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M 28 176 L 58 158 L 96 168 L 142 184 L 192 178 L 228 194" stroke-width="1.5" />
+              <path d="M 58 158 L 84 134 L 118 124" stroke-width="1.1" />
+              <path d="M 14 158 L 26 118 L 12 76 L 24 38" stroke-width="1.4" />
+              <path d="M 26 118 L 48 96 L 44 68" stroke-width="0.95" />
+              <path d="M 96 168 L 118 196 L 146 208" stroke-width="1.0" />
+            </g>
+            <g class="crack-glint" stroke="rgba(218,246,255,0.64)" stroke-linecap="round" stroke-linejoin="round" transform="translate(1.1, -1.0)">
+              <path d="M 28 176 L 58 158 L 96 168 L 142 184 L 192 178 L 228 194" stroke-width="0.95" />
+              <path d="M 58 158 L 84 134 L 118 124" stroke-width="0.7" />
+              <path d="M 14 158 L 26 118 L 12 76 L 24 38" stroke-width="0.9" />
+              <path d="M 26 118 L 48 96 L 44 68" stroke-width="0.6" />
+              <path d="M 96 168 L 118 196 L 146 208" stroke-width="0.65" />
+            </g>
+            <polyline points="0,142 14,158 28,176 52,188 78,198 98,210" stroke="rgba(228,249,255,0.56)" stroke-width="1.2" />
+          </svg>
+
+          <!-- Bottom-Right faceted glass chip & fine tension cracks -->
+          <svg class="glass-crack glass-crack--br" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="240,200 166,200 184,186 206,174 222,152 240,132" fill="rgba(186,236,255,0.12)" />
+            <polygon points="240,200 192,200 212,184 228,164 240,154" fill="rgba(3,8,16,0.44)" />
+            <g class="crack-shadow" stroke="rgba(2,7,15,0.74)" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M 206 174 L 172 162 L 130 176 L 86 168 L 46 184" stroke-width="1.45" />
+              <path d="M 172 162 L 152 138 L 122 128" stroke-width="1.05" />
+              <path d="M 222 152 L 212 114 L 226 74 L 214 36" stroke-width="1.35" />
+              <path d="M 212 114 L 190 96" stroke-width="0.95" />
+              <path d="M 130 176 L 112 196" stroke-width="0.9" />
+            </g>
+            <g class="crack-glint" stroke="rgba(218,246,255,0.62)" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.1, -1.0)">
+              <path d="M 206 174 L 172 162 L 130 176 L 86 168 L 46 184" stroke-width="0.9" />
+              <path d="M 172 162 L 152 138 L 122 128" stroke-width="0.65" />
+              <path d="M 222 152 L 212 114 L 226 74 L 214 36" stroke-width="0.85" />
+              <path d="M 212 114 L 190 96" stroke-width="0.6" />
+              <path d="M 130 176 L 112 196" stroke-width="0.6" />
+            </g>
+            <polyline points="166,200 184,186 206,174 222,152 240,132" stroke="rgba(228,249,255,0.54)" stroke-width="1.15" />
+          </svg>
+
+          <!-- Side-edge micro-chips (left & right outer 26px margin) -->
+          <svg class="glass-crack glass-crack--mid-l" viewBox="0 0 46 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="0,42 12,56 7,74 14,90 0,106" fill="rgba(198,240,255,0.11)" />
+            <path d="M 12 56 L 28 46 L 40 34 M 7 74 L 24 84 L 36 102" stroke="rgba(2,7,15,0.7)" stroke-width="1.2" stroke-linecap="round" />
+            <path d="M 12 56 L 28 46 L 40 34 M 7 74 L 24 84 L 36 102" stroke="rgba(222,246,255,0.56)" stroke-width="0.8" stroke-linecap="round" transform="translate(1, 0.8)" />
+            <polyline points="0,42 12,56 7,74 14,90 0,106" stroke="rgba(222,248,255,0.48)" stroke-width="1.0" />
+          </svg>
+          <svg class="glass-crack glass-crack--mid-r" viewBox="0 0 46 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="46,38 34,54 39,72 32,88 46,104" fill="rgba(198,240,255,0.11)" />
+            <path d="M 34 54 L 18 44 L 8 30 M 39 72 L 22 86 L 12 106" stroke="rgba(2,7,15,0.7)" stroke-width="1.2" stroke-linecap="round" />
+            <path d="M 34 54 L 18 44 L 8 30 M 39 72 L 22 86 L 12 106" stroke="rgba(222,246,255,0.56)" stroke-width="0.8" stroke-linecap="round" transform="translate(-1, 0.8)" />
+            <polyline points="46,38 34,54 39,72 32,88 46,104" stroke="rgba(222,248,255,0.48)" stroke-width="1.0" />
+          </svg>
+        </div>
+
+        <div class="chapter-modal__bar">
+          <div class="chapter-modal__crumb">
+            <span class="chapter-modal__idx" id="modal-idx">01</span>
+            <span class="chapter-modal__name" id="modal-name">ОБО МНЕ</span>
+          </div>
+
+          <div class="chapter-modal__scroll-hint" id="modal-exit-hint">
+            ↑ ЛИСТАЙ ВВЕРХ, ЧТОБЫ ВЫЙТИ В 3D
+          </div>
+
+          <div class="chapter-modal__controls">
+            <button type="button" class="modal-nav-btn" id="modal-prev" aria-label="Предыдущий раздел">← ПРЕД</button>
+            <button type="button" class="modal-nav-btn" id="modal-next" aria-label="Следующий раздел">СЛЕД →</button>
+            <button type="button" class="modal-close-btn" data-close-modal aria-label="Закрыть и вернуться к 3D">
+              <span>← CLOSE</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="chapter-modal__scroll" id="chapter-modal-scroll" data-lenis-prevent>
+          <!-- ==================== 01. ОБО МНЕ ==================== -->
+          <article class="chapter-panel" data-panel="about">
+            <div class="modal-container">
+              <div class="editorial-spread editorial-spread--about">
+                <figure class="athlete-frame tilt-card">
+                  <div class="athlete-frame__inner">
+                    <img src="./images/about-hummer.jpg" alt="Бартош Марк" />
+                  </div>
+                </figure>
+
+                <div class="editorial-copy">
+                  <h2 class="manifesto-title">
+                    <span class="manifesto-title__sub">Меня зовут</span>
+                    <span class="manifesto-title__name">Бартош <span class="accent-sky">Марк</span></span>
+                    <span class="manifesto-title__age">Мне 16.</span>
+                  </h2>
+
+                  <div class="dossier-metrics">
+                    <div class="dossier-metric">
+                      <span class="dossier-metric__val">9 ЛЕТ</span>
+                      <span class="dossier-metric__text">в парусном спорте · <strong>КМС</strong></span>
+                    </div>
+                    <div class="dossier-metric">
+                      <span class="dossier-metric__val">2 ГОДА</span>
+                      <span class="dossier-metric__text">живу тренажёрным залом</span>
+                    </div>
+                  </div>
+
+                  <p class="about-socials-line">Активно веду соцсети.</p>
+
+                  <blockquote class="pull-quote pull-quote--sky">
+                    <p class="pull-quote__text">
+                      «Понятия не имею, что делаю. Но делаю это очень уверенно.»
+                    </p>
+                    <footer class="pull-quote__author">c: Markenator</footer>
+                  </blockquote>
+
+                  <button
+                    type="button"
+                    class="more-btn"
+                    data-toggle-more="about-more"
+                    aria-expanded="false"
+                  >
+                    <span>Подробнее</span>
+                    <span class="more-btn__arrow" aria-hidden="true">↓</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Expandable "Подробнее" Story for About -->
+              <div class="more-drawer" id="about-more" hidden>
+                <div class="more-timeline">
+                  <div class="more-row">
+                    <div class="more-row__text">
+                      <span class="more-year">2010</span>
+                      <p>Родился в Москве в 2010.</p>
+                    </div>
+                    <figure class="more-photo">
+                      <img src="./images/more/about-moscow.jpg" alt="Москва 2010" loading="lazy" />
+                    </figure>
+                  </div>
+
+                  <div class="more-row more-row--flip">
+                    <div class="more-row__text">
+                      <span class="more-year">2020</span>
+                      <p>
+                        В 2020 переехал с семьёй в Калининград. Все удивляются нашему выбору, но мы
+                        решили, что так будет лучше. Мне лично всё нравится, жалко только, что
+                        границы закрыты)
+                      </p>
+                    </div>
+                    <figure class="more-photo">
+                      <img src="./images/more/about-kaliningrad.jpg" alt="Калининград 2020" loading="lazy" />
+                    </figure>
+                  </div>
+
+                  <div class="more-finale">
+                    <span class="more-year">2026</span>
+                    <p>С 2026 начал вести соцсети, теперь я ещё и блогер. <strong>Дальше — больше.</strong></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ==================== 02. ДОСТИЖЕНИЯ ==================== -->
+          <article class="chapter-panel" data-panel="achievements">
+            <div class="modal-container">
+              <div class="ach-header">
+                <h2 class="ach-title">ДОСТИЖЕНИЯ <span class="accent-sky">&amp; ЦИФРЫ</span></h2>
+                <p class="ach-sub">Без фармы и сказок. Только реальные килограммы, ветер и пьедесталы.</p>
+              </div>
+
+              <div class="ach-grid">
+                <div class="ach-card ach-card--red">
+                  <span class="ach-card__cat">IRON · ГРУДЬ</span>
+                  <div class="ach-card__num">65 <span>КГ</span></div>
+                  <div class="ach-card__label">Chest Press</div>
+                </div>
+
+                <div class="ach-card ach-card--red">
+                  <span class="ach-card__cat">IRON · РУКИ</span>
+                  <div class="ach-card__num">35 <span>КГ</span></div>
+                  <div class="ach-card__label">EZ Biceps Curl</div>
+                </div>
+
+                <div class="ach-card ach-card--sky">
+                  <span class="ach-card__cat">SAILING · РАЗРЯД</span>
+                  <div class="ach-card__num">КМС</div>
+                  <div class="ach-card__label">9 лет в парусном спорте · класс 420</div>
+                </div>
+
+                <div class="ach-card ach-card--sky">
+                  <span class="ach-card__cat">РЕГАТЫ · РОССИЯ</span>
+                  <div class="ach-card__num">ТОП</div>
+                  <div class="ach-card__label">Победитель и призёр всероссийских соревнований</div>
+                </div>
+              </div>
+
+              <div class="ach-manifesto">
+                <div class="ach-manifesto__stat">
+                  <strong>100% NATURAL</strong>
+                  <span>2 года в зале · олдскульная культура железа · Калининград</span>
+                </div>
+                <span class="ach-manifesto__badge">ЦИФРЫ РАСТУТ</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- ==================== 03. SAILING + NEPTUNE ==================== -->
+          <article class="chapter-panel" data-panel="sailing">
+            <div class="chapter-strip chapter-strip--sailing">
+              <img src="./images/sailing-strip.jpg" alt="Парусный спорт" class="chapter-strip__img" />
+              <div class="chapter-strip__scrim chapter-strip__scrim--ocean"></div>
+              <div class="chapter-strip__inner modal-container">
+                <h2 class="chapter-strip__title">SAILING</h2>
+              </div>
+            </div>
+
+            <div class="modal-container modal-pad">
+              <div class="editorial-spread editorial-spread--photo-right">
+                <div class="editorial-copy">
+                  <p class="story-lead">
+                    Я начал в 8 лет и не раз хотел бросить. За эти годы я понял, что нужно идти до
+                    конца, несмотря на боль, добиваться всего кровью и потом и никого не слушать.
+                  </p>
+                  <p class="story-body">
+                    Благодаря этому я победитель многих всероссийских соревнований, КМС и просто
+                    классный парень.
+                  </p>
+
+                  <blockquote class="pull-quote pull-quote--muted">
+                    <p class="pull-quote__text">
+                      «Победа рождается не в день старта. Она рождается в ранних подъёмах, тяжёлых
+                      тренировках и в том, что ты делаешь со своим страхом.»
+                    </p>
+                    <footer class="pull-quote__author">c: Крис Бамстед</footer>
+                  </blockquote>
+
+                  <button
+                    type="button"
+                    class="more-btn"
+                    data-toggle-more="sailing-more"
+                    aria-expanded="false"
+                  >
+                    <span>Подробнее</span>
+                    <span class="more-btn__arrow" aria-hidden="true">↓</span>
+                  </button>
+                </div>
+
+                <figure class="athlete-frame tilt-card">
+                  <div class="athlete-frame__inner">
+                    <img src="./images/sailing-story-v2.jpg?v=7" alt="Марк Бартош на пьедестале" />
+                  </div>
+                </figure>
+              </div>
+
+              <!-- Expandable "Подробнее" Story for Sailing -->
+              <div class="more-drawer" id="sailing-more" hidden>
+                <div class="more-timeline">
+                  <div class="more-row">
+                    <div class="more-row__text">
+                      <span class="more-year">2018</span>
+                      <p>
+                        Начал заниматься парусным спортом в 2018 году. Тогда я не особо понимал,
+                        зачем мне это нужно. Было страшно, тяжело. Хотелось бросить.
+                      </p>
+                    </div>
+                    <figure class="more-photo more-photo--wide">
+                      <img src="./images/more/sailing-2018.jpg" alt="Начало в парусном спорте 2018" loading="lazy" />
+                    </figure>
+                  </div>
+
+                  <div class="more-row more-row--flip">
+                    <div class="more-row__text">
+                      <span class="more-year">2020</span>
+                      <p>
+                        Всё изменилось, когда в 2020 я попал к best of the best тренеру. Он научил
+                        меня многому, довёл до уровня лидера российского флота.
+                      </p>
+                    </div>
+                    <figure class="more-photo">
+                      <img src="./images/more/sailing-coach.jpg" alt="Тренер — 2020" loading="lazy" />
+                    </figure>
+                  </div>
+
+                  <div class="more-gallery-block">
+                    <p class="more-gallery-lead">
+                      С ним я выиграл множество всероссийских соревнований, даже успел съездить на
+                      международные)
+                    </p>
+                    <div class="more-trio">
+                      <figure class="more-photo more-photo--wide">
+                        <img src="./images/more/sailing-intl-1.jpg" alt="Соревнования — 1" loading="lazy" />
+                      </figure>
+                      <figure class="more-photo more-photo--wide">
+                        <img src="./images/more/sailing-intl-2.jpg" alt="Соревнования — 2" loading="lazy" />
+                      </figure>
+                      <figure class="more-photo more-photo--wide">
+                        <img src="./images/more/sailing-intl-3.jpg" alt="Соревнования — 3" loading="lazy" />
+                      </figure>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="neptune-band">
+              <div class="modal-container">
+                <div class="editorial-spread editorial-spread--neptune">
+                  <figure class="athlete-frame tilt-card">
+                    <div class="athlete-frame__inner">
+                      <img src="./images/neptune.jpg" alt="Нептун — гонка на 420" />
+                    </div>
+                  </figure>
+
+                  <div class="editorial-copy">
+                    <blockquote class="neptune-quote">
+                      <p>
+                        «Я рождён морской бурей! Я питаюсь кораллами и писаю солёной водой! Я чешу
+                        свою спину китовым …, и массирую грудь его могучими …! Я умру, когда море
+                        стихнет, а луна утонет! А до тех пор —
+                        <span class="neptune-punchline">я Нептун, твою мать!</span>»
+                      </p>
+                      <footer class="neptune-quote__author">c: Митч Бьюкеннон (The Rock)</footer>
+                    </blockquote>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ==================== 04. FRIENDS ==================== -->
+          <article class="chapter-panel" data-panel="friends">
+            <div class="chapter-strip chapter-strip--friends">
+              <img
+                src="./images/friends-strip.jpg?v=7"
+                alt="Друзья под парусом"
+                class="chapter-strip__img chapter-strip__img--friends"
+              />
+              <div class="chapter-strip__scrim chapter-strip__scrim--friends"></div>
+              <div class="chapter-strip__inner chapter-strip__inner--right modal-container">
+                <h2 class="chapter-strip__title">FRIENDS</h2>
+              </div>
+            </div>
+
+            <div class="modal-container modal-pad">
+              <div class="editorial-spread editorial-spread--photo-right">
+                <div class="editorial-copy">
+                  <p class="story-lead">
+                    У меня появилось много классных друзей по всей России.
+                  </p>
+                  <p class="story-body">
+                    Я вижусь с лучшим другом раз в год, но для нас это самая весёлая неделя)
+                  </p>
+
+                  <blockquote class="pull-quote pull-quote--sky">
+                    <p class="pull-quote__text">
+                      «Я называю его братом, потому что когда я резал лук и плакал, он был рядом.»
+                    </p>
+                    <footer class="pull-quote__author">c: Джейсон Стэйтем</footer>
+                  </blockquote>
+                </div>
+
+                <figure class="athlete-frame tilt-card">
+                  <div class="athlete-frame__inner">
+                    <img src="./images/friends.jpg" alt="Друзья на закате" />
+                  </div>
+                </figure>
+              </div>
+            </div>
+          </article>
+
+          <!-- ==================== 05. PAIN ZONE ==================== -->
+          <article class="chapter-panel chapter-panel--pain" data-panel="pain-zone">
+            <div class="chapter-strip chapter-strip--pain">
+              <img
+                src="./images/pain-strip.jpg?v=7"
+                alt="Рельеф спины и рук — Pain Zone"
+                class="chapter-strip__img chapter-strip__img--pain"
+              />
+              <div class="chapter-strip__scrim chapter-strip__scrim--pain"></div>
+              <div class="chapter-strip__inner chapter-strip__inner--split">
+                <h2 class="chapter-strip__title chapter-strip__title--pain-split" aria-label="PAIN ZONE">
+                  <span class="pain-word pain-word--left">PAIN</span>
+                  <span class="pain-word pain-word--right">ZONE</span>
+                </h2>
+              </div>
+            </div>
+
+            <div class="modal-container modal-pad">
+              <div class="editorial-spread editorial-spread--photo-left">
+                <figure class="athlete-frame tilt-card">
+                  <div class="athlete-frame__inner">
+                    <img src="./images/pain-mirror.jpg?v=7" alt="Марк Бартош — Pain Zone" />
+                  </div>
+                </figure>
+
+                <div class="editorial-copy">
+                  <p class="story-lead">
+                    Я начал ходить в зал, чтобы классно выглядеть и нравиться девочкам. Теперь живу в
+                    зале и нравлюсь только мальчикам.
+                  </p>
+
+                  <p class="pain-ps">
+                    <strong>P.S.</strong> Я всё ещё по девочкам (всегда был, есть и буду).
+                  </p>
+
+                  <blockquote class="pull-quote pull-quote--red">
+                    <p class="pull-quote__text">
+                      «Знаете, почему drop set лучше оставить на конец тренировки? Его проще делать,
+                      когда выключат свет в тренажёрном зале — не нужно смотреть на цифры.»
+                    </p>
+                    <footer class="pull-quote__author">c: Markenator</footer>
+                  </blockquote>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ==================== 06. СОТРУДНИЧЕСТВО ==================== -->
+          <article class="chapter-panel" data-panel="collab">
+            <div class="modal-container">
+              <div class="collab-hero">
+                <h2 class="ach-title">СОТРУДНИЧЕСТВО <span class="accent-sky">&amp; ОБЩЕНИЕ</span></h2>
+                <p class="story-lead">
+                  Я открыт к общению, идеям и предложениям. Поэтому, если вам в голову взбредёт
+                  доплыть до Карибов и посмотреть пиратов — пишите в директ)
+                </p>
+              </div>
+
+              <div class="collab-grid">
+                <a
+                  href="https://www.instagram.com/bartosh_mark/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="collab-card collab-card--primary"
+                >
+                  <span class="collab-card__tag">ДИРЕКТ · REELS</span>
+                  <strong class="collab-card__title">INSTAGRAM ↗</strong>
+                  <span class="collab-card__handle">@bartosh_mark</span>
+                </a>
+
+                <a
+                  href="https://www.youtube.com/@themarkenator"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="collab-card collab-card--yt"
+                >
+                  <span class="collab-card__tag">ВИДЕО · ВЛОГИ</span>
+                  <strong class="collab-card__title">YOUTUBE ↗</strong>
+                  <span class="collab-card__handle">@themarkenator</span>
+                </a>
+
+                <a
+                  href="https://www.threads.com/@bartosh_mark"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="collab-card"
+                >
+                  <span class="collab-card__tag">МЫСЛИ &amp; ЛАЙФ</span>
+                  <strong class="collab-card__title">THREADS ↗</strong>
+                  <span class="collab-card__handle">@bartosh_mark</span>
+                </a>
+
+                <button type="button" class="collab-card" id="copy-handle-btn">
+                  <span class="collab-card__tag">БЫСТРЫЙ КОНТАКТ</span>
+                  <strong class="collab-card__title" id="copy-handle-title">СКОПИРОВАТЬ @BARTOSH_MARK</strong>
+                  <span class="collab-card__handle" id="copy-handle-sub">Нажми, чтобы скопировать ник</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- ==================== 07. ОПРОС ПО БЛОГУ (GOOGLE SHEETS) ==================== -->
+          <article class="chapter-panel" data-panel="survey">
+            <div class="modal-container survey-wrap">
+              <div class="ach-header">
+                <h2 class="ach-title">ОПРОС <span class="accent-red">ПО БЛОГУ</span></h2>
+                <p class="ach-sub">
+                  Займёт 20 секунд — ответы прилетают прямо в Google Таблицу, чтобы делать ролики и
+                  сайт ещё мощнее.
+                </p>
+              </div>
+
+              <form class="survey-form" id="survey-form">
+                <div class="survey-block">
+                  <label class="survey-label">1. Откуда ты узнал(а) про мой блог?</label>
+                  <div class="survey-pills" data-field="source">
+                    <button type="button" class="survey-pill" data-val="Reels в Instagram">Reels в Instagram</button>
+                    <button type="button" class="survey-pill" data-val="YouTube">YouTube</button>
+                    <button type="button" class="survey-pill" data-val="Threads">Threads</button>
+                    <button type="button" class="survey-pill" data-val="От друзей / с регат">От друзей / с регат</button>
+                  </div>
+                </div>
+
+                <div class="survey-block">
+                  <label class="survey-label">2. Какого контента хочешь видеть больше?</label>
+                  <div class="survey-pills" data-field="reelsTopic">
+                    <button type="button" class="survey-pill" data-val="Зал, техника и прогресс">Зал, техника и прогресс</button>
+                    <button type="button" class="survey-pill" data-val="Парусный спорт и гонки">Парусный спорт и гонки</button>
+                    <button type="button" class="survey-pill" data-val="Юмор и жизненные скетчи">Юмор и жизненные скетчи</button>
+                    <button type="button" class="survey-pill" data-val="Влоги и лайфстайл">Влоги и лайфстайл</button>
+                  </div>
+                </div>
+
+                <div class="survey-block">
+                  <label class="survey-label">3. Какой формат роликов заходит лучше всего?</label>
+                  <div class="survey-pills" data-field="format">
+                    <button type="button" class="survey-pill" data-val="Короткие Reels 15–30 сек">Короткие Reels 15–30 сек</button>
+                    <button type="button" class="survey-pill" data-val="Длинные влоги на YouTube">Длинные влоги на YouTube</button>
+                    <button type="button" class="survey-pill" data-val="Разговорные видео и мысли">Разговорные видео и мысли</button>
+                    <button type="button" class="survey-pill" data-val="Живые тренировки без монтажа">Живые тренировки без монтажа</button>
+                  </div>
+                </div>
+
+                <div class="survey-block">
+                  <label class="survey-label">4. Чего сейчас не хватает в моём блоге?</label>
+                  <div class="survey-pills" data-field="missing">
+                    <button type="button" class="survey-pill" data-val="Больше тренировок и разборов">Больше тренировок и разборов</button>
+                    <button type="button" class="survey-pill" data-val="Больше закулисья парусных гонок">Больше закулисья парусных гонок</button>
+                    <button type="button" class="survey-pill" data-val="Чаще выходить в сторис / Threads">Чаще выходить в сторис / Threads</button>
+                    <button type="button" class="survey-pill" data-val="Всё пушка, просто продолжай!">Всё пушка, просто продолжай!</button>
+                  </div>
+                </div>
+
+                <div class="survey-block">
+                  <label class="survey-label">5. Оцени мой блог и сайт от 1 до 10</label>
+                  <div class="survey-rating" id="survey-rating">
+                    <button type="button" class="rating-btn" data-rate="1">1</button>
+                    <button type="button" class="rating-btn" data-rate="2">2</button>
+                    <button type="button" class="rating-btn" data-rate="3">3</button>
+                    <button type="button" class="rating-btn" data-rate="4">4</button>
+                    <button type="button" class="rating-btn" data-rate="5">5</button>
+                    <button type="button" class="rating-btn" data-rate="6">6</button>
+                    <button type="button" class="rating-btn" data-rate="7">7</button>
+                    <button type="button" class="rating-btn" data-rate="8">8</button>
+                    <button type="button" class="rating-btn" data-rate="9">9</button>
+                    <button type="button" class="rating-btn is-selected" data-rate="10">10</button>
+                  </div>
+                </div>
+
+                <div class="survey-block">
+                  <label class="survey-label" for="survey-comment">
+                    6. Идея для нового ролика, тема или сообщение Марку (по желанию)
+                  </label>
+                  <textarea
+                    id="survey-comment"
+                    class="survey-textarea"
+                    rows="3"
+                    placeholder="Например: сними день из жизни на регате, разбор тренировки спины или коллаб..."
+                  ></textarea>
+                </div>
+
+                <div class="survey-submit-row">
+                  <button type="submit" class="survey-submit" id="survey-submit-btn">
+                    ОТПРАВИТЬ ОТВЕТ ↗
+                  </button>
+                  <span class="survey-status" id="survey-status" role="status"></span>
+                </div>
+              </form>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

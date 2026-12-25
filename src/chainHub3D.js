@@ -1,0 +1,1716 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/**
+ * MARKENATOR — DEEP ABYSSAL UNDERWATER 3D ENGINE v3 (Active Theory Craft)
+ *
+ * Key upgrades:
+ * - True deep obsidian underwater mood (zero washed-out purple!) that gets
+ *   progressively DARKER as you descend deeper into the abyss (uDepth 0 -> 1).
+ * - Vertical floating rusty 20 KG plate at TOP with 2 chaotic swaying chains
+ *   emerging from its hole -> descending into a SECOND hanging rusty 20 KG plate
+ *   suspended over a misty dark underwater SEABED FLOOR at the bottom!
+ * - True SCRATCHED & FROSTED CRYSTAL GLASS slabs (procedural micro-scratches,
+ *   bevel speculars, live 2-pass refraction of chains & colored bokeh, RGB dispersion).
+ * - Wider orbit radius (4.15) & generous vertical spacing (2.35) so cards float
+ *   cleanly further from the chains and glide smoothly off-screen as you scroll down.
+ * - Slow, hypnotic 680ms 3D camera pull-in directly toward the clicked glass card!
+ */
+
+export const HUB_CHAPTERS = [
+  {
+    id: 'about',
+    index: '01',
+    title: 'ОБО МНЕ',
+    subtitle: '16 ЛЕТ · КАЛИНИНГРАД',
+    meta: '54°42′N · 20°30′E',
+    accent: '#68c6ff',
+    image: './images/about-hummer.jpg',
+  },
+  {
+    id: 'achievements',
+    index: '02',
+    title: 'ДОСТИЖЕНИЯ',
+    subtitle: 'КМС 420 · 65 КГ · 35 КГ',
+    meta: 'NATURAL TELEMETRY',
+    accent: '#68c6ff',
+    image: './images/sailing-story-v2.jpg?v=7',
+  },
+  {
+    id: 'sailing',
+    index: '03',
+    title: 'SAILING',
+    subtitle: '9 ЛЕТ · КЛАСС 420 · NEPTUNE',
+    meta: 'STORM & WIND',
+    accent: '#68c6ff',
+    image: './images/sailing-strip.jpg',
+  },
+  {
+    id: 'friends',
+    index: '04',
+    title: 'FRIENDS',
+    subtitle: 'ЛЮДИ ПО ВСЕЙ РОССИИ',
+    meta: 'CREW · REGATTAS',
+    accent: '#68c6ff',
+    image: './images/friends-strip.jpg?v=7',
+  },
+  {
+    id: 'pain-zone',
+    index: '05',
+    title: 'PAIN ZONE',
+    subtitle: '2 ГОДА NATURAL · ЖЕЛЕЗО',
+    meta: 'IRON DISCIPLINE',
+    accent: '#e10600',
+    image: './images/pain-strip.jpg?v=7',
+  },
+  {
+    id: 'collab',
+    index: '06',
+    title: 'СОТРУДНИЧЕСТВО',
+    subtitle: 'КОЛЛАБЫ · БРЕНДЫ · СВЯЗЬ',
+    meta: '@BARTOSH_MARK',
+    accent: '#68c6ff',
+    image: './images/collab-card.jpg?v=8',
+    cropBiasX: 0.78,
+  },
+  {
+    id: 'survey',
+    index: '07',
+    title: 'ОПРОС',
+    subtitle: 'ПРОГОЛОСУЙ ЗА КОНТЕНТ',
+    meta: 'GOOGLE SHEETS LIVE',
+    accent: '#e10600',
+    image: null,
+  },
+];
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Stadium-oval heavy gym chain link geometry
+function createChainLinkGeometry() {
+  const straight = 0.135;
+  const radius = 0.125;
+  const tubeRadius = 0.052;
+  const pts = [];
+  const segs = 12;
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * Math.PI;
+    pts.push(new THREE.Vector3(Math.cos(a) * radius, straight + Math.sin(a) * radius, 0));
+  }
+  for (let i = 0; i <= segs; i++) {
+    const a = Math.PI + (i / segs) * Math.PI;
+    pts.push(new THREE.Vector3(Math.cos(a) * radius, -straight + Math.sin(a) * radius, 0));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.15);
+  return new THREE.TubeGeometry(curve, 34, tubeRadius, 12, true);
+}
+
+// Rounded 3D extruded ice/glass slab with crisp faceted bevels
+function createRoundedGlassSlabGeometry(w, h, r, depth) {
+  const shape = new THREE.Shape();
+  const x = -w / 2;
+  const y = -h / 2;
+  shape.moveTo(x + r, y);
+  shape.lineTo(x + w - r, y);
+  shape.quadraticCurveTo(x + w, y, x + w, y + r);
+  shape.lineTo(x + w, y + h - r);
+  shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  shape.lineTo(x + r, y + h);
+  shape.quadraticCurveTo(x, y + h, x, y + h - r);
+  shape.lineTo(x, y + r);
+  shape.quadraticCurveTo(x, y, x + r, y);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.032,
+    bevelSize: 0.028,
+    bevelSegments: 6,
+    curveSegments: 20,
+  });
+  geo.center();
+
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, (pos.getX(i) + w / 2) / w, (pos.getY(i) + h / 2) / h);
+  }
+  uv.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Procedural micro-scratched, weathered crystal/ice surface texture for true Active Theory glass!
+// R = fine micro-scratches, G = frosted smudge/ice density, B = water dust specks
+function createGlassScratchTexture() {
+  const size = 1024;
+  const rand = mulberry32(77123);
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#001800';
+  ctx.fillRect(0, 0, size, size);
+
+  // Soft frosted cloud patches (G channel)
+  for (let i = 0; i < 160; i++) {
+    const px = rand() * size;
+    const py = rand() * size;
+    const rad = 35 + rand() * 140;
+    const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
+    g.addColorStop(0, `rgba(0, ${Math.floor(40 + rand() * 85)}, 0, 0.22)`);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(px, py, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Hundreds of fine optical hairline scratches & crystal scuffs (R channel)
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 420; i++) {
+    const x1 = rand() * size;
+    const y1 = rand() * size;
+    const len = 18 + Math.pow(rand(), 1.8) * 210;
+    const ang = (rand() - 0.5) * Math.PI * 2;
+    const bend = (rand() - 0.5) * 32;
+    const x2 = x1 + Math.cos(ang) * len;
+    const y2 = y1 + Math.sin(ang) * len;
+    const cx = (x1 + x2) * 0.5 + Math.cos(ang + Math.PI / 2) * bend;
+    const cy = (y1 + y2) * 0.5 + Math.sin(ang + Math.PI / 2) * bend;
+
+    const alpha = 0.08 + rand() * 0.34;
+    ctx.strokeStyle = `rgba(${Math.floor(170 + rand() * 85)}, ${Math.floor(50 + rand() * 60)}, 0, ${alpha})`;
+    ctx.lineWidth = 0.5 + rand() * 1.3;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(cx, cy, x2, y2);
+    ctx.stroke();
+  }
+
+  // Tiny ice pits & mineral specks on glass (B channel)
+  for (let i = 0; i < 1200; i++) {
+    const px = rand() * size;
+    const py = rand() * size;
+    const r = 0.5 + rand() * 1.8;
+    ctx.fillStyle = `rgba(60, 40, ${Math.floor(130 + rand() * 125)}, ${0.12 + rand() * 0.35})`;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle corner fracture veins & chipped edge stress cracks (strictly near outer borders!)
+  const drawEdgeCrack = (sx, sy, baseAng, segs, stepLen, width) => {
+    let x = sx;
+    let y = sy;
+    let ang = baseAng;
+    ctx.strokeStyle = 'rgba(255, 110, 90, 0.72)';
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let s = 0; s < segs; s++) {
+      ang += (rand() - 0.5) * 0.55;
+      x += Math.cos(ang) * stepLen * (0.7 + rand() * 0.55);
+      y += Math.sin(ang) * stepLen * (0.7 + rand() * 0.55);
+      ctx.lineTo(x, y);
+      if (s === 2 && width > 1.1) {
+        drawEdgeCrack(x, y, ang + (rand() > 0.5 ? 0.55 : -0.55), 3, stepLen * 0.62, width * 0.58);
+      }
+    }
+    ctx.stroke();
+  };
+
+  // Top-left, top-right, bottom-left, bottom-right crystal edge stress veins
+  drawEdgeCrack(8, 36, 0.42, 5, 24, 1.8);
+  drawEdgeCrack(42, 6, 1.05, 4, 20, 1.4);
+  drawEdgeCrack(size - 8, 52, Math.PI - 0.35, 5, 22, 1.7);
+  drawEdgeCrack(size - 64, 6, Math.PI - 1.12, 4, 18, 1.3);
+  drawEdgeCrack(10, size - 48, -0.45, 5, 26, 1.9);
+  drawEdgeCrack(54, size - 8, -1.1, 4, 18, 1.3);
+  drawEdgeCrack(size - 12, size - 32, -Math.PI + 0.48, 5, 24, 1.7);
+  drawEdgeCrack(size - 56, size - 10, -Math.PI + 1.05, 4, 19, 1.3);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// Weathered RUSTY cast-iron texture (color + pitted bump + roughness)
+function createRustyPlateTextures() {
+  const size = 1024;
+  const rand = mulberry32(42065);
+
+  const colC = document.createElement('canvas');
+  colC.width = colC.height = size;
+  const ctx = colC.getContext('2d');
+
+  const bumpC = document.createElement('canvas');
+  bumpC.width = bumpC.height = size;
+  const bctx = bumpC.getContext('2d');
+
+  const roughC = document.createElement('canvas');
+  roughC.width = roughC.height = size;
+  const rctx = roughC.getContext('2d');
+
+  const cx = size / 2;
+  const cy = size / 2;
+
+  const baseGrad = ctx.createRadialGradient(cx, cy, 45, cx, cy, size * 0.5);
+  baseGrad.addColorStop(0, '#272321');
+  baseGrad.addColorStop(0.28, '#1a191a');
+  baseGrad.addColorStop(0.68, '#241e1b');
+  baseGrad.addColorStop(0.88, '#362319');
+  baseGrad.addColorStop(1, '#141110');
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, size, size);
+
+  bctx.fillStyle = '#7c7c7c';
+  bctx.fillRect(0, 0, size, size);
+
+  rctx.fillStyle = '#929292';
+  rctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 660; i++) {
+    const ang = rand() * Math.PI * 2;
+    const rad = Math.pow(rand(), 0.72) * size * 0.48;
+    const px = cx + Math.cos(ang) * rad;
+    const py = cy + Math.sin(ang) * rad;
+    const blobR = 8 + rand() * 58;
+
+    const rustTone = rand();
+    let r, g, b, a;
+    if (rustTone < 0.45) {
+      r = 122 + Math.floor(rand() * 55);
+      g = 44 + Math.floor(rand() * 26);
+      b = 16 + Math.floor(rand() * 14);
+      a = 0.28 + rand() * 0.34;
+    } else if (rustTone < 0.75) {
+      r = 165 + Math.floor(rand() * 48);
+      g = 66 + Math.floor(rand() * 30);
+      b = 20 + Math.floor(rand() * 16);
+      a = 0.18 + rand() * 0.25;
+    } else {
+      r = 18 + Math.floor(rand() * 22);
+      g = 30 + Math.floor(rand() * 26);
+      b = 34 + Math.floor(rand() * 24);
+      a = 0.3 + rand() * 0.32;
+    }
+
+    const rg = ctx.createRadialGradient(px, py, 0, px, py, blobR);
+    rg.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(px, py, blobR, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bVal = rustTone < 0.75 ? 38 : 168;
+    const bg = bctx.createRadialGradient(px, py, 0, px, py, blobR * 0.8);
+    bg.addColorStop(0, `rgba(${bVal},${bVal},${bVal},0.38)`);
+    bg.addColorStop(1, 'rgba(128,128,128,0)');
+    bctx.fillStyle = bg;
+    bctx.beginPath();
+    bctx.arc(px, py, blobR * 0.8, 0, Math.PI * 2);
+    bctx.fill();
+
+    const rVal = rustTone < 0.75 ? 236 : 92;
+    const rog = rctx.createRadialGradient(px, py, 0, px, py, blobR * 0.9);
+    rog.addColorStop(0, `rgba(${rVal},${rVal},${rVal},0.48)`);
+    rog.addColorStop(1, 'rgba(130,130,130,0)');
+    rctx.fillStyle = rog;
+    rctx.beginPath();
+    rctx.arc(px, py, blobR * 0.9, 0, Math.PI * 2);
+    rctx.fill();
+  }
+
+  for (let i = 0; i < 4800; i++) {
+    const px = rand() * size;
+    const py = rand() * size;
+    const sz = 1 + rand() * 2.5;
+    bctx.fillStyle = rand() > 0.5 ? 'rgba(215,215,215,0.28)' : 'rgba(22,22,22,0.4)';
+    bctx.fillRect(px, py, sz, sz);
+  }
+
+  [0.25, 0.79, 0.89].forEach((frac) => {
+    ctx.strokeStyle = 'rgba(204, 118, 68, 0.28)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 0.5 * frac, 0, Math.PI * 2);
+    ctx.stroke();
+
+    bctx.strokeStyle = '#efefef';
+    bctx.lineWidth = 9;
+    bctx.beginPath();
+    bctx.arc(cx, cy, size * 0.5 * frac, 0, Math.PI * 2);
+    bctx.stroke();
+  });
+
+  const drawArcText = (c, text, radius, startAngle, step, color, font) => {
+    c.save();
+    c.fillStyle = color;
+    c.font = font;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (let i = 0; i < text.length; i++) {
+      const a = startAngle + (i - (text.length - 1) / 2) * step;
+      c.save();
+      c.translate(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+      c.rotate(a + Math.PI / 2);
+      c.fillText(text[i], 0, 0);
+      c.restore();
+    }
+    c.restore();
+  };
+
+  const rText = size * 0.31;
+  drawArcText(ctx, 'MARKENATOR', rText, -Math.PI / 2, 0.175, 'rgba(225, 195, 168, 0.56)', '700 48px Oswald, sans-serif');
+  drawArcText(ctx, 'IRON · 420', rText, Math.PI / 2, -0.17, 'rgba(182, 134, 96, 0.52)', '700 42px Oswald, sans-serif');
+  drawArcText(bctx, 'MARKENATOR', rText, -Math.PI / 2, 0.175, '#ffffff', '700 48px Oswald, sans-serif');
+  drawArcText(bctx, 'IRON · 420', rText, Math.PI / 2, -0.17, '#ffffff', '700 42px Oswald, sans-serif');
+
+  [0, Math.PI].forEach((ang) => {
+    const x = cx + Math.cos(ang) * rText;
+    const y = cy + Math.sin(ang) * rText;
+    [
+      [ctx, 'rgba(232, 206, 180, 0.65)'],
+      [bctx, '#ffffff'],
+    ].forEach(([c, col]) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(ang + Math.PI / 2);
+      c.fillStyle = col;
+      c.font = '700 66px Oswald, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('20 KG', 0, 0);
+      c.restore();
+    });
+  });
+
+  const colorMap = new THREE.CanvasTexture(colC);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.anisotropy = 8;
+
+  const bumpMap = new THREE.CanvasTexture(bumpC);
+  bumpMap.anisotropy = 8;
+
+  const roughnessMap = new THREE.CanvasTexture(roughC);
+  roughnessMap.anisotropy = 8;
+
+  return { colorMap, bumpMap, roughnessMap };
+}
+
+function createVerticalRustyPlate(tex, scale = 1.0) {
+  const group = new THREE.Group();
+
+  const pts = [
+    new THREE.Vector2(0.46, -0.22),
+    new THREE.Vector2(0.68, -0.22),
+    new THREE.Vector2(0.74, -0.14),
+    new THREE.Vector2(1.78, -0.14),
+    new THREE.Vector2(1.9, -0.26),
+    new THREE.Vector2(2.18, -0.26),
+    new THREE.Vector2(2.26, -0.18),
+    new THREE.Vector2(2.26, 0.18),
+    new THREE.Vector2(2.18, 0.26),
+    new THREE.Vector2(1.9, 0.26),
+    new THREE.Vector2(1.78, 0.14),
+    new THREE.Vector2(0.74, 0.14),
+    new THREE.Vector2(0.68, 0.22),
+    new THREE.Vector2(0.46, 0.22),
+    new THREE.Vector2(0.46, -0.22),
+  ];
+
+  const bodyGeo = new THREE.LatheGeometry(pts, 72);
+  const ironMat = new THREE.MeshStandardMaterial({
+    color: 0x5c4132,
+    bumpMap: tex.bumpMap,
+    bumpScale: 0.048,
+    roughnessMap: tex.roughnessMap,
+    metalness: 0.7,
+    roughness: 0.76,
+  });
+  group.add(new THREE.Mesh(bodyGeo, ironMat));
+
+  const faceGeo = new THREE.RingGeometry(0.7, 1.82, 72);
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: tex.colorMap,
+    bumpMap: tex.bumpMap,
+    bumpScale: 0.055,
+    roughnessMap: tex.roughnessMap,
+    metalness: 0.66,
+    roughness: 0.8,
+  });
+
+  const f1 = new THREE.Mesh(faceGeo, faceMat);
+  f1.rotation.x = -Math.PI / 2;
+  f1.position.y = 0.144;
+  group.add(f1);
+
+  const f2 = new THREE.Mesh(faceGeo, faceMat);
+  f2.rotation.x = Math.PI / 2;
+  f2.position.y = -0.144;
+  group.add(f2);
+
+  const collar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.47, 0.47, 0.46, 36, 1, true),
+    new THREE.MeshStandardMaterial({
+      color: 0x6f5e54,
+      metalness: 0.82,
+      roughness: 0.45,
+      side: THREE.DoubleSide,
+    })
+  );
+  group.add(collar);
+
+  group.rotation.x = Math.PI / 2;
+  group.scale.setScalar(scale);
+  return group;
+}
+
+// Build chain loops threading directly through a vertical plate's center hole & wrapping over its rim
+function buildPlateWrapChains(linkGeo, chainMat, topAnchor = false) {
+  const wrapSpecs = [];
+  const addLoop = (sideSign, angleOffset) => {
+    const steps = 18;
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const loopCenterR = 1.32;
+      const loopRadR = 1.05;
+      const loopRadZ = 0.42;
+      const radial = loopCenterR + Math.cos(a) * loopRadR;
+      const zOff = Math.sin(a) * loopRadZ;
+      const baseAng = topAnchor ? Math.PI / 2 : -Math.PI / 2;
+      const plateAng = baseAng + sideSign * 0.42 + angleOffset;
+      const x = Math.cos(plateAng) * radial;
+      const y = Math.sin(plateAng) * radial;
+
+      const da = 0.05;
+      const radial2 = loopCenterR + Math.cos(a + da) * loopRadR;
+      const zOff2 = Math.sin(a + da) * loopRadZ;
+      const x2 = Math.cos(plateAng) * radial2;
+      const y2 = Math.sin(plateAng) * radial2;
+
+      wrapSpecs.push({
+        pos: new THREE.Vector3(x, y, zOff),
+        dir: new THREE.Vector3(x2 - x, y2 - y, zOff2 - zOff).normalize(),
+        twist: i % 2 === 0 ? 0 : Math.PI / 2,
+      });
+    }
+  };
+  addLoop(-1, -0.09);
+  addLoop(1, 0.11);
+
+  const mesh = new THREE.InstancedMesh(linkGeo, chainMat, wrapSpecs.length);
+  const dummy = new THREE.Object3D();
+  const up = new THREE.Vector3(0, 1, 0);
+  const q = new THREE.Quaternion();
+  const qTwist = new THREE.Quaternion();
+  wrapSpecs.forEach((s, i) => {
+    dummy.position.copy(s.pos);
+    q.setFromUnitVectors(up, s.dir);
+    qTwist.setFromAxisAngle(up, s.twist);
+    dummy.quaternion.copy(q).multiply(qTwist);
+    dummy.scale.setScalar(1.04);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  return mesh;
+}
+
+// Upgraded editorial glass artifact media texture (Active Theory viewfinder + crisp typography + subtle scanlines!)
+function buildGlassCardMediaTexture(chapter, img = null) {
+  const w = 960;
+  const h = 600;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  ctx.clearRect(0, 0, w, h);
+
+  if (img) {
+    const imgRatio = img.width / img.height;
+    const targetRatio = w / h;
+    let sx = 0;
+    let sy = 0;
+    let sw = img.width;
+    let sh = img.height;
+    if (imgRatio > targetRatio) {
+      sw = img.height * targetRatio;
+      const biasX = typeof chapter.cropBiasX === 'number' ? chapter.cropBiasX : 0.5;
+      sx = (img.width - sw) * biasX;
+    } else {
+      sh = img.width / targetRatio;
+      sy = (img.height - sh) * 0.25;
+    }
+    ctx.save();
+    ctx.globalAlpha = 0.84;
+    ctx.filter = 'contrast(1.08) saturate(0.92)';
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    ctx.restore();
+  } else {
+    // Sleek dark glass graphic for SURVEY card
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, 'rgba(22, 9, 14, 0.92)');
+    g.addColorStop(0.5, 'rgba(7, 11, 18, 0.82)');
+    g.addColorStop(1, 'rgba(6, 22, 32, 0.88)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle acoustic waveform / bar telemetry
+    for (let i = 0; i < 28; i++) {
+      const bx = 92 + i * 28;
+      const bh = 24 + Math.abs(Math.sin(i * 0.55)) * 120;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(225, 6, 0, 0.32)' : 'rgba(104, 198, 255, 0.24)';
+      ctx.fillRect(bx, h * 0.5 - bh * 0.5, 10, bh);
+    }
+  }
+
+  // Deep smoked editorial gradient vignette
+  const vig = ctx.createRadialGradient(w * 0.5, h * 0.48, 30, w * 0.5, h * 0.5, w * 0.65);
+  vig.addColorStop(0, 'rgba(4, 7, 12, 0.18)');
+  vig.addColorStop(1, 'rgba(2, 4, 9, 0.84)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle architectural viewfinder corner brackets
+  ctx.strokeStyle = 'rgba(235, 244, 255, 0.28)';
+  ctx.lineWidth = 2;
+  const pad = 28;
+  const br = 18;
+  // Top-left
+  ctx.beginPath();
+  ctx.moveTo(pad, pad + br); ctx.lineTo(pad, pad); ctx.lineTo(pad + br, pad);
+  // Top-right
+  ctx.moveTo(w - pad - br, pad); ctx.lineTo(w - pad, pad); ctx.lineTo(w - pad, pad + br);
+  // Bottom-left
+  ctx.moveTo(pad, h - pad - br); ctx.lineTo(pad, h - pad); ctx.lineTo(pad + br, h - pad);
+  // Bottom-right
+  ctx.moveTo(w - pad - br, h - pad); ctx.lineTo(w - pad, h - pad); ctx.lineTo(w - pad, h - pad - br);
+  ctx.stroke();
+
+  // Subtle horizontal hairline divider inside card
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(48, 76); ctx.lineTo(w - 48, 76);
+  ctx.moveTo(48, h - 74); ctx.lineTo(w - 48, h - 74);
+  ctx.stroke();
+
+  // Top telemetry row
+  const accentCol = chapter.accent === '#e10600' ? 'rgba(255, 92, 84, 0.94)' : 'rgba(138, 214, 255, 0.92)';
+  ctx.font = '700 18px "JetBrains Mono", monospace';
+  ctx.fillStyle = accentCol;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${chapter.index} // ${chapter.meta}`, 52, 54);
+
+  ctx.fillStyle = 'rgba(245, 248, 255, 0.78)';
+  ctx.textAlign = 'right';
+  ctx.fillText('[ ENTER ↗ ]', w - 52, 54);
+
+  // Monumental spaced Active Theory-style centered title
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+  ctx.shadowBlur = 28;
+  ctx.fillStyle = '#f8faff';
+  ctx.font = '700 88px Oswald, sans-serif';
+  ctx.fillText(chapter.title, w * 0.5, h * 0.51);
+
+  // Bottom subtitle inside frame
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = accentCol;
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.fillText(chapter.subtitle, w * 0.5, h - 46);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// ============================================================================
+// SCRATCHED & FROSTED CRYSTAL GLASS SHADER (ACTIVE THEORY ICE-GLASS!)
+// ============================================================================
+function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accentHex) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: true,
+    side: THREE.FrontSide,
+    uniforms: {
+      uBgTex: { value: bgTexture },
+      uMediaTex: { value: mediaTexture },
+      uScratchTex: { value: scratchTexture },
+      uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+      uTime: { value: 0 },
+      uHover: { value: 0 },
+      uFocus: { value: 0 },
+      uDepth: { value: 0 },
+      uDimOthers: { value: 0 }, // dims non-selected cards during slow camera pull-in!
+      uAccent: { value: new THREE.Color(accentHex) },
+      uFogColor: { value: new THREE.Color(0x020409) },
+      uFogDensity: { value: 0.082 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying vec3 vLocalNormal;
+
+      void main() {
+        vUv = uv;
+        vLocalNormal = normal;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uBgTex;
+      uniform sampler2D uMediaTex;
+      uniform sampler2D uScratchTex;
+      uniform vec2 uResolution;
+      uniform float uTime;
+      uniform float uHover;
+      uniform float uFocus;
+      uniform float uDepth;
+      uniform float uDimOthers;
+      uniform vec3 uAccent;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
+
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying vec3 vLocalNormal;
+
+      void main() {
+        vec2 screenUV = gl_FragCoord.xy / uResolution;
+        vec3 N = normalize(vNormalView);
+        vec3 V = normalize(vViewPos);
+        float ndotv = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndotv, 2.7);
+
+        // Distinguish front glass face vs rear frosted face vs thick 3D beveled edge
+        float isBevel = 1.0 - smoothstep(0.60, 0.94, abs(vLocalNormal.z));
+        float isFront = smoothstep(0.15, 0.55, vLocalNormal.z);
+
+        // Sample micro-scratches + edge stress cracks (R), frost cloud (G), and mineral/ice specks (B)
+        vec3 surf = texture2D(uScratchTex, clamp(vUv, 0.002, 0.998)).rgb;
+        float scratches = surf.r;
+        float frostCloud = surf.g;
+        float specks = surf.b;
+
+        // Strong optical refraction through THICK solid glass block & angled beveled walls!
+        vec2 refractOffset = N.xy * (0.052 + isBevel * 0.125) + vec2(scratches - 0.15, frostCloud - 0.15) * 0.016;
+
+        // Rich prismatic RGB chromatic dispersion inside the thick cut glass edges
+        float disp = (0.005 + fresnel * 0.012 + isBevel * 0.024) * (1.0 - uHover * 0.25);
+        vec2 uvR = clamp(screenUV + refractOffset + vec2(disp, 0.0), 0.002, 0.998);
+        vec2 uvG = clamp(screenUV + refractOffset, 0.002, 0.998);
+        vec2 uvB = clamp(screenUV + refractOffset - vec2(disp, 0.0), 0.002, 0.998);
+
+        // Multi-tap frosted glass blur of the underwater chains, rusty plates & colored bokeh BEHIND the slab!
+        vec3 bgRefract = vec3(
+          texture2D(uBgTex, uvR).r,
+          texture2D(uBgTex, uvG).g,
+          texture2D(uBgTex, uvB).b
+        ) * 0.44;
+        float blurR = 0.0048 + frostCloud * 0.0062 + isBevel * 0.004;
+        bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
+        bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
+        bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
+        bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
+
+        // Rich dark obsidian smoked-crystal internal absorption
+        vec3 smokedGlass = bgRefract * vec3(0.46, 0.56, 0.68) + vec3(0.004, 0.008, 0.015);
+
+        // Etched front media (photo + crisp title) with gentle chromatic edge shift when angled
+        float mediaDisp = (1.0 - ndotv) * 0.006 * (1.0 - uHover * 0.8);
+        vec4 mCenter = texture2D(uMediaTex, vUv);
+        float mR = texture2D(uMediaTex, clamp(vUv + vec2(mediaDisp, 0.0), 0.0, 1.0)).r;
+        float mB = texture2D(uMediaTex, clamp(vUv - vec2(mediaDisp, 0.0), 0.0, 1.0)).b;
+        vec3 mediaCol = vec3(mR, mCenter.g, mB);
+
+        float mediaOpacity = mix(0.42, 0.78, uHover * 0.6 + uFocus * 0.4) * (1.0 - isBevel * 0.94) * isFront;
+        vec3 col = mix(smokedGlass, mediaCol, mediaOpacity);
+
+        // Dual directional speculars to catch micro-scratches, edge cracks & thick beveled facets!
+        vec3 L1 = normalize(vec3(0.58, 0.82, 0.62));
+        vec3 H1 = normalize(L1 + V);
+        float spec1 = pow(max(dot(N, H1), 0.0), 64.0);
+
+        vec3 L2 = normalize(vec3(-0.68, -0.42, 0.60));
+        vec3 H2 = normalize(L2 + V);
+        float spec2 = pow(max(dot(N, H2), 0.0), 48.0);
+
+        float scratchGlint = scratches * (0.16 + fresnel * 0.65 + spec1 * 1.2);
+        col += mix(vec3(0.76, 0.90, 1.0), uAccent, 0.25) * scratchGlint * 0.36;
+        col += vec3(0.75, 0.88, 1.0) * specks * (0.09 + fresnel * 0.24);
+
+        // THICK cut-crystal bevel wall: deep translucent dark refractive glass (NEVER chalky white!)
+        // Shows refracted underwater chains & colored bokeh THROUGH the thick glass side wall!
+        float internalDark = mix(0.28, 0.62, pow(ndotv, 0.65));
+        vec3 thickCrystalWall = bgRefract * vec3(0.36, 0.50, 0.64) * internalDark + vec3(0.002, 0.005, 0.011);
+        // Subtle prismatic internal reflection tint at steep glass wall angles
+        thickCrystalWall += vec3(0.03, 0.14, 0.22) * pow(1.0 - ndotv, 3.2) * 0.22;
+        col = mix(col, thickCrystalWall, isBevel * 0.96);
+
+        // Razor-sharp optical crystal ridge speculars ONLY where light kisses the bevel edge!
+        vec3 edgeGlint = mix(vec3(0.45, 0.74, 0.94), uAccent, 0.42 + uHover * 0.38);
+        col += edgeGlint * (fresnel * 0.032 + isBevel * (0.008 + uHover * 0.032));
+        col += vec3(0.82, 0.92, 1.0) * spec1 * (0.12 + isBevel * 0.42);
+        col += mix(vec3(0.32, 0.72, 0.95), uAccent, 0.5) * spec2 * (0.06 + isBevel * 0.26);
+
+        // Deep underwater fog (gets thicker & darker at deeper scroll depths!)
+        vec3 abyssFog = mix(vec3(0.006, 0.012, 0.024), vec3(0.002, 0.003, 0.006), uDepth);
+        float dist = length(vViewPos);
+        float density = uFogDensity + uDepth * 0.025;
+        float fogFactor = 1.0 - exp(-pow(max(dist - 4.8, 0.0) * density, 2.0));
+        col = mix(col, abyssFog, clamp(fogFactor * 0.94, 0.0, 0.94));
+
+        // Gently fade other cards into darkness during slow camera zoom-in
+        col *= (1.0 - uDimOthers * 0.72);
+
+        float alpha = mix(0.90, 0.96, isBevel * 0.5 + fresnel * 0.25);
+        gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+// ============================================================================
+// UNDERWATER FLUID MOUSE RIPPLE + FILM GRAIN + DEPTH DARKENING POST-PROCESS
+// ============================================================================
+function createUnderwaterPostMaterial(sceneTex) {
+  const ripples = Array.from({ length: 12 }, () => new THREE.Vector4(-10, -10, 0, 0));
+
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uSceneTex: { value: sceneTex },
+      uTime: { value: 0 },
+      uDepth: { value: 0 },
+      uAspect: { value: window.innerWidth / Math.max(window.innerHeight, 1) },
+      uRipples: { value: ripples },
+      uRippleDamp: { value: 1.0 },
+      uZoomWarp: { value: 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uSceneTex;
+      uniform float uTime;
+      uniform float uDepth;
+      uniform float uAspect;
+      uniform vec4 uRipples[12];
+      uniform float uRippleDamp;
+      uniform float uZoomWarp;
+      varying vec2 vUv;
+
+      float rand(vec2 co) {
+        return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);
+      }
+
+      void main() {
+        vec2 uv = vUv;
+        vec2 center = uv - 0.5;
+
+        // Smooth hypnotic optical barrel pull-in during slow card entry!
+        if (uZoomWarp > 0.001) {
+          float r2 = dot(center, center);
+          uv = 0.5 + center * (1.0 - r2 * 0.52 * uZoomWarp);
+        }
+
+        // Silky underwater refractive mouse wake (pure water physics, zero harsh stamp!)
+        vec2 rippleDisp = vec2(0.0);
+        float causticGlow = 0.0;
+        for (int i = 0; i < 12; i++) {
+          vec4 rp = uRipples[i];
+          if (rp.w > 0.001) {
+            vec2 d = uv - rp.xy;
+            d.x *= uAspect;
+            float dist = length(d);
+            float radius = rp.z * 0.36;
+            float ring = exp(-pow((dist - radius) * 10.5, 2.0));
+            float wave = sin((dist - radius) * 32.0) * ring * rp.w * exp(-rp.z * 2.3);
+            vec2 dir = dist > 0.0001 ? normalize(d) : vec2(0.0);
+            dir.x /= uAspect;
+            rippleDisp += dir * wave * 0.011 * uRippleDamp;
+            causticGlow += abs(wave) * 0.018 * uRippleDamp;
+          }
+        }
+
+        vec2 ambientDrift = vec2(
+          sin(uv.y * 4.5 + uTime * 0.65) * 0.00045,
+          cos(uv.x * 4.0 + uTime * 0.5) * 0.00045
+        ) * uRippleDamp;
+
+        vec2 finalUV = clamp(uv + rippleDisp + ambientDrift, 0.001, 0.999);
+
+        float ca = length(rippleDisp) * 1.5 + uZoomWarp * 0.011;
+        vec3 col;
+        col.r = texture2D(uSceneTex, clamp(finalUV + vec2(ca, 0.0), 0.001, 0.999)).r;
+        col.g = texture2D(uSceneTex, finalUV).g;
+        col.b = texture2D(uSceneTex, clamp(finalUV - vec2(ca, 0.0), 0.001, 0.999)).b;
+
+        col += vec3(0.28, 0.72, 0.96) * causticGlow;
+
+        // Animated fine cinema film grain
+        float grain = (rand(uv * 920.0 + fract(uTime * 11.0)) - 0.5) * 0.042;
+        col += grain;
+
+        // Deeper vignette as we descend into the dark ocean abyss!
+        float vigInner = mix(0.32, 0.20, uDepth);
+        float vigDark = mix(0.58, 0.34, uDepth);
+        float vig = smoothstep(0.95, vigInner, length(center));
+        col *= mix(vigDark, 1.0, vig);
+
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+// ============================================================================
+// MAIN 3D ENGINE CLASS
+// ============================================================================
+export class ChainHub3D {
+  constructor(canvas, { onSelectChapter, onHoverChange, onActiveChange } = {}) {
+    this.canvas = canvas;
+    this.onSelectChapter = onSelectChapter || (() => {});
+    this.onHoverChange = onHoverChange || (() => {});
+    this.onActiveChange = onActiveChange || (() => {});
+
+    this.scrollProgress = 0; // 0 (top plate) -> 1 (deepest seabed & bottom hanging plate!)
+    this.pointer = new THREE.Vector2(99, 99);
+    this.pointerUV = new THREE.Vector2(0.5, 0.5);
+    this.lastPointerUV = new THREE.Vector2(0.5, 0.5);
+    this.pointerNorm = { x: 0, y: 0 };
+    this.dragYaw = 0;
+    this.targetDragYaw = 0;
+    this.isDragging = false;
+    this.dragMoved = false;
+    this.dragStartX = 0;
+
+    this.hoveredId = null;
+    this.activeCardId = HUB_CHAPTERS[0].id;
+    this.paused = false;
+
+    // Slow hypnotic 3D camera pull-in state when entering a card
+    this.enteringCardMesh = null;
+    this.enterLerp = 0;
+    this.targetEnterLerp = 0;
+    this.rippleDamp = 1.0;
+
+    this.rippleSlots = Array.from({ length: 12 }, () => ({ x: -10, y: -10, age: 10, strength: 0 }));
+    this.rippleCursor = 0;
+    this.lastRippleTime = 0;
+
+    this.cardMeshes = [];
+
+    this._initRendererAndTargets();
+    this._buildAtmosphereBackdrop();
+    this._buildUnderwaterSculptureAndSeabed();
+    this._buildColoredBokehParticles();
+    this._buildGlassCards();
+    this._bindEvents();
+
+    this.timer = new THREE.Timer();
+    this.timer.connect(document);
+
+    this.renderer.setAnimationLoop(() => this._render());
+  }
+
+  _initRendererAndTargets() {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.dpr);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h, false);
+
+    const rtW = Math.max(2, Math.floor(w * this.dpr));
+    const rtH = Math.max(2, Math.floor(h * this.dpr));
+
+    this.bgRT = new THREE.WebGLRenderTarget(rtW, rtH, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+    });
+
+    this.sceneRT = new THREE.WebGLRenderTarget(rtW, rtH, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      samples: 4,
+    });
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x020409);
+    this.scene.fog = new THREE.FogExp2(0x020409, 0.068);
+
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const room = new RoomEnvironment();
+    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
+    this.scene.environmentIntensity = 0.52;
+    room.dispose();
+    pmrem.dispose();
+
+    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 90);
+    this.camera.position.set(0, 4.4, 10.6);
+
+    // Deep atmospheric underwater lights (gets moodier as we go deeper!)
+    this.hemiLight = new THREE.HemisphereLight(0x3696bd, 0x12060d, 0.62);
+    this.scene.add(this.hemiLight);
+
+    this.sunShaftLight = new THREE.DirectionalLight(0x7cd8ff, 2.5);
+    this.sunShaftLight.position.set(5.5, 11.0, 5.0);
+    this.scene.add(this.sunShaftLight);
+
+    this.cyanGlow = new THREE.PointLight(0x28b8ee, 105, 24, 1.8);
+    this.scene.add(this.cyanGlow);
+
+    this.violetGlow = new THREE.PointLight(0x6d35cc, 75, 22, 1.8);
+    this.scene.add(this.violetGlow);
+
+    this.crimsonGlow = new THREE.PointLight(0xc80804, 85, 22, 1.8);
+    this.scene.add(this.crimsonGlow);
+
+    // Abyssal seabed eerie under-glow
+    this.abyssGlow = new THREE.PointLight(0x146888, 70, 18, 1.7);
+    this.abyssGlow.position.set(0, -14.2, 1.5);
+    this.scene.add(this.abyssGlow);
+
+    this.postScene = new THREE.Scene();
+    this.postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.postMat = createUnderwaterPostMaterial(this.sceneRT.texture);
+    this.postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.postMat));
+
+    this.raycaster = new THREE.Raycaster();
+  }
+
+  // Deep midnight underwater abyss backdrop that progressively DARKENS with scroll depth!
+  _buildAtmosphereBackdrop() {
+    const mat = new THREE.ShaderMaterial({
+      depthWrite: false,
+      depthTest: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uDepth: { value: 0 }, // 0 = upper twilight zone, 1 = pitch-dark abyssal floor!
+        uMouse: { value: new THREE.Vector2(0, 0) },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.9999, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uDepth;
+        uniform vec2 uMouse;
+        varying vec2 vUv;
+
+        void main() {
+          vec2 uv = vUv;
+          // Midnight obsidian underwater base -> drops to near pitch-black in the deep abyss!
+          vec3 topBase = vec3(0.004, 0.009, 0.017);
+          vec3 deepBase = vec3(0.001, 0.002, 0.004);
+          vec3 col = mix(topBase, deepBase, uDepth);
+
+          // Upper-right ocean surface light mist (fades naturally as you dive deeper!)
+          float surfaceAtten = mix(1.0, 0.16, uDepth);
+          vec2 c1 = vec2(0.86 + uMouse.x * 0.05 + sin(uTime * 0.22) * 0.03, 0.90 + uMouse.y * 0.04);
+          float g1 = exp(-dot(uv - c1, uv - c1) * 4.4);
+          col += vec3(0.025, 0.13, 0.21) * g1 * 0.65 * surfaceAtten;
+
+          // Subtle deep midnight-indigo corner glow behind left nav (DARK, NEVER bright pastel purple!)
+          vec2 c2 = vec2(0.08 - uMouse.x * 0.04, 0.10 - uMouse.y * 0.03);
+          float g2 = exp(-dot(uv - c2, uv - c2) * 5.2);
+          col += vec3(0.042, 0.016, 0.088) * g2 * mix(0.65, 0.35, uDepth);
+
+          // Faint deep-sea caustic rays filtering down from surface (disappear in the abyss)
+          float ray = sin((uv.x * 0.85 - uv.y * 0.55) * 24.0 + uTime * 0.4) * 0.5 + 0.5;
+          float rayMask = smoothstep(0.25, 0.98, uv.y) * smoothstep(0.15, 0.95, uv.x);
+          col += vec3(0.022, 0.10, 0.16) * pow(ray, 3.5) * rayMask * 0.16 * surfaceAtten;
+
+          // Faint underwater abyssal horizon mist near the seabed at deepest scroll
+          float bottomMist = exp(-pow((uv.y - 0.14) * 4.2, 2.0)) * smoothstep(0.62, 1.0, uDepth);
+          col += vec3(0.016, 0.055, 0.075) * bottomMist * 0.55;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    this.backdropMat = mat;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = -100;
+    this.scene.add(mesh);
+  }
+
+  // Top Vertical Rusty Plate + 2 Swaying Underwater Chains + Bottom Hanging Rusty Plate + Abyssal Ocean Floor!
+  _buildUnderwaterSculptureAndSeabed() {
+    this.sculptureGroup = new THREE.Group();
+    this.scene.add(this.sculptureGroup);
+
+    const rustyTex = createRustyPlateTextures();
+    const linkGeo = createChainLinkGeometry();
+    const chainMat = new THREE.MeshStandardMaterial({
+      color: 0x5c504a,
+      bumpMap: rustyTex.bumpMap,
+      bumpScale: 0.022,
+      metalness: 0.86,
+      roughness: 0.36,
+    });
+
+    // 1. TOP VERTICAL FLOATING RUSTY 20 KG PLATE
+    this.topPlatePivot = new THREE.Group();
+    this.topPlatePivot.position.set(0, 5.2, -0.35);
+    this.topPlatePivot.add(createVerticalRustyPlate(rustyTex, 1.0));
+    this.topPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, false));
+    this.sculptureGroup.add(this.topPlatePivot);
+
+    // 2. BOTTOM HANGING VERTICAL RUSTY 20 KG PLATE AT THE END OF THE CHAINS (ABYSS FINALE!)
+    this.bottomPlatePivot = new THREE.Group();
+    this.bottomPlatePivot.position.set(0, -13.6, -0.35);
+    this.bottomPlatePivot.add(createVerticalRustyPlate(rustyTex, 0.96));
+    this.bottomPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, true));
+    this.sculptureGroup.add(this.bottomPlatePivot);
+
+    // 3. TWO LONG CHAOTIC INTERTWINED SWAYING UNDERWATER CHAINS (TOP PLATE -> BOTTOM PLATE!)
+    this.linksPerChain = 66;
+    this.chainCount = 2;
+    this.hangingChainsMesh = new THREE.InstancedMesh(linkGeo, chainMat, this.linksPerChain * this.chainCount);
+    this.hangingChainsMesh.frustumCulled = false;
+    this.sculptureGroup.add(this.hangingChainsMesh);
+
+    this._chainDummy = new THREE.Object3D();
+    this._tmpP0 = new THREE.Vector3();
+    this._tmpP1 = new THREE.Vector3();
+    this._tmpDir = new THREE.Vector3();
+    this._tmpQ = new THREE.Quaternion();
+    this._tmpTwist = new THREE.Quaternion();
+    this._upVec = new THREE.Vector3(0, 1, 0);
+
+    // 4. MISTY DARK ABYSSAL OCEAN SEABED FLOOR BELOW THE BOTTOM HANGING PLATE!
+    const floorGeo = new THREE.PlaneGeometry(42, 42, 72, 72);
+    floorGeo.rotateX(-Math.PI / 2);
+    const fPos = floorGeo.attributes.position;
+    for (let i = 0; i < fPos.count; i++) {
+      const fx = fPos.getX(i);
+      const fz = fPos.getZ(i);
+      const r = Math.hypot(fx, fz);
+      // Organic underwater dunes + slight crater right under the hanging weight plate!
+      const ridge =
+        Math.sin(fx * 0.42) * Math.cos(fz * 0.38) * 0.55 +
+        Math.sin(fx * 1.15 + fz * 0.9) * 0.16;
+      const crater = -Math.exp(-r * r * 0.08) * 0.85;
+      const rimRise = Math.min(2.4, Math.pow(r * 0.08, 1.8));
+      fPos.setY(i, ridge + crater + rimRise);
+    }
+    floorGeo.computeVertexNormals();
+
+    this.seabedMat = new THREE.ShaderMaterial({
+      transparent: true,
+      uniforms: {
+        uTime: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        void main() {
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+
+        void main() {
+          float r = length(vWorldPos.xz);
+          // Deep rocky seabed silhouette with eerie rippling deep-sea caustic lines + subtle contour rings
+          vec3 N = normalize(vNormal);
+          float lit = max(dot(N, normalize(vec3(0.2, 1.0, 0.3))), 0.0);
+
+          float caustic = sin(vWorldPos.x * 1.9 + uTime * 0.8) * cos(vWorldPos.z * 1.7 - uTime * 0.65);
+          caustic = pow(caustic * 0.5 + 0.5, 4.0) * exp(-r * 0.11);
+
+          // Subtle sonar/topographic depth rings radiating around the hanging plate
+          float topo = smoothstep(0.94, 0.99, sin(r * 3.8 - uTime * 0.55) * 0.5 + 0.5) * exp(-r * 0.14);
+
+          vec3 base = vec3(0.008, 0.015, 0.024) * (0.4 + lit * 0.9);
+          vec3 col = base + vec3(0.05, 0.24, 0.36) * caustic * 0.55 + vec3(0.12, 0.46, 0.68) * topo * 0.38;
+
+          // Fade seabed smoothly into pitch-black abyss at outer radius
+          float alpha = smoothstep(20.0, 4.0, r);
+          gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+
+    const seabed = new THREE.Mesh(floorGeo, this.seabedMat);
+    seabed.position.set(0, -16.4, -0.35);
+    this.sculptureGroup.add(seabed);
+  }
+
+  // Live chaotic underwater swaying chains connecting TOP rusty plate -> BOTTOM hanging rusty plate!
+  _updateUnderwaterChains(t) {
+    const yStart = this.topPlatePivot.position.y - 0.25;
+    const yEnd = this.bottomPlatePivot.position.y + 0.25;
+    const span = yStart - yEnd;
+    const dummy = this._chainDummy;
+    const up = this._upVec;
+
+    const evalChainPoint = (chainIdx, u, out) => {
+      const y = yStart - u * span;
+      const phase = chainIdx === 0 ? 0.0 : Math.PI;
+      // Enveloped sway: anchored cleanly into both top & bottom plates, swaying most dramatically through the mid-water!
+      const env = Math.sin(u * Math.PI);
+      const braidRadius = 0.22 + Math.sin(u * Math.PI * 3.0 + phase * 0.5) * 0.24 * env;
+
+      const currentX =
+        Math.sin(t * 0.78 - u * 5.2 + chainIdx * 1.1) * 0.52 * env +
+        Math.cos(t * 0.45 - u * 9.0 + chainIdx * 2.2) * 0.22 * env +
+        this.pointerNorm.x * 0.32 * env;
+      const currentZ =
+        Math.cos(t * 0.66 - u * 4.6 + chainIdx * 1.6) * 0.42 * env +
+        Math.sin(t * 0.52 - u * 8.1) * 0.18 * env;
+
+      const weaveAngle = u * Math.PI * 4.6 + phase + Math.sin(t * 0.32 + u * 3.5) * 0.48;
+      const x = Math.cos(weaveAngle) * braidRadius + currentX + (chainIdx === 0 ? -0.16 : 0.16) * (1 - env * 0.4);
+      const z = Math.sin(weaveAngle) * braidRadius + currentZ - 0.35;
+      out.set(x, y, z);
+    };
+
+    let idx = 0;
+    for (let c = 0; c < this.chainCount; c++) {
+      for (let i = 0; i < this.linksPerChain; i++) {
+        const u = i / (this.linksPerChain - 1);
+        const uNext = Math.min(1, u + 0.012);
+        evalChainPoint(c, u, this._tmpP0);
+        evalChainPoint(c, uNext, this._tmpP1);
+
+        this._tmpDir.subVectors(this._tmpP0, this._tmpP1).normalize();
+        dummy.position.copy(this._tmpP0);
+        this._tmpQ.setFromUnitVectors(up, this._tmpDir);
+
+        const twistAng = (i % 2 === 0 ? 0 : Math.PI / 2) + Math.sin(t * 0.55 + i * 0.28 + c) * 0.24;
+        this._tmpTwist.setFromAxisAngle(up, twistAng);
+        dummy.quaternion.copy(this._tmpQ).multiply(this._tmpTwist);
+
+        const s = 1.12 + Math.sin(i * 0.65 + c) * 0.05;
+        dummy.scale.setScalar(s);
+        dummy.updateMatrix();
+        this.hangingChainsMesh.setMatrixAt(idx++, dummy.matrix);
+      }
+    }
+    this.hangingChainsMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // 1,450 multicolored glowing bokeh particles swirling densely around the chains from top plate to ocean floor!
+  _buildColoredBokehParticles() {
+    const count = 1450;
+    const rand = mulberry32(99042);
+
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const phases = new Float32Array(count);
+
+    const palette = [
+      new THREE.Color('#ff459e'), // magenta / rose
+      new THREE.Color('#a855ff'), // deep electric violet
+      new THREE.Color('#3ad8ff'), // underwater cyan
+      new THREE.Color('#ff9632'), // rust amber / gold
+      new THREE.Color('#ff3442'), // coral crimson
+      new THREE.Color('#cfe8ff'), // bioluminescent white-blue
+    ];
+
+    for (let i = 0; i < count; i++) {
+      const tight = rand() < 0.78;
+      const r = tight ? 0.35 + Math.pow(rand(), 1.35) * 2.25 : 2.3 + rand() * 6.2;
+      const ang = rand() * Math.PI * 2;
+      const y = 7.2 - rand() * 24.5; // spans top rusty plate (+7) all the way down to seabed (-17)!
+
+      positions[i * 3] = Math.cos(ang) * r;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = Math.sin(ang) * r - 0.35;
+
+      const c = palette[Math.floor(rand() * palette.length)];
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+
+      sizes[i] = tight ? 5.2 + Math.pow(rand(), 1.85) * 21.0 : 2.8 + rand() * 8.5;
+      phases[i] = rand() * Math.PI * 2;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+    this.bokehMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: this.dpr },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aSize;
+        attribute float aPhase;
+        attribute vec3 color;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vAlpha;
+
+        void main() {
+          vColor = color;
+          vec3 pos = position;
+          float swirl = uTime * 0.26 + aPhase;
+          pos.x += sin(swirl + pos.y * 0.42) * 0.24;
+          pos.z += cos(swirl * 0.88 + pos.y * 0.38) * 0.24;
+          pos.y += sin(uTime * 0.45 + aPhase) * 0.18;
+
+          vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+          float dist = max(-mvPos.z, 1.2);
+          gl_PointSize = aSize * uPixelRatio * (6.4 / dist);
+          vAlpha = smoothstep(24.0, 4.5, dist) * (0.46 + 0.34 * sin(uTime * 1.3 + aPhase));
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        varying float vAlpha;
+
+        void main() {
+          vec2 c = gl_PointCoord - 0.5;
+          float d = length(c);
+          if (d > 0.5) discard;
+          float core = smoothstep(0.5, 0.12, d);
+          float ring = smoothstep(0.5, 0.38, d) * smoothstep(0.24, 0.42, d) * 0.45;
+          gl_FragColor = vec4(vColor, (core * 0.85 + ring) * vAlpha);
+        }
+      `,
+    });
+
+    this.bokehPoints = new THREE.Points(geo, this.bokehMat);
+    this.bokehPoints.frustumCulled = false;
+    this.scene.add(this.bokehPoints);
+  }
+
+  // 7 FIXED-SPACE 3D Rounded Scratched-Glass Slabs further out from chains (orbitRadius = 4.15!)
+  _buildGlassCards() {
+    this.cardsGroup = new THREE.Group();
+    this.scene.add(this.cardsGroup);
+
+    const cardW = 3.25;
+    const cardH = 2.02;
+    const cardRadius = 0.16;
+    const cardDepth = 0.145;
+    const slabGeo = createRoundedGlassSlabGeometry(cardW, cardH, cardRadius, cardDepth);
+    const scratchTex = createGlassScratchTexture();
+
+    // Wider separation from the chains & generous vertical spacing so cards cleanly glide off-screen!
+    const orbitRadius = 4.15;
+    const topY = 3.6;
+    const stepY = 2.35; // +3.6 down to -10.5 (leaving room for bottom hanging rusty plate at -13.6!)
+
+    HUB_CHAPTERS.forEach((chapter, i) => {
+      const angle = i * 1.08;
+      const y = topY - i * stepY;
+      const x = Math.sin(angle) * orbitRadius;
+      const z = Math.cos(angle) * orbitRadius - 0.35;
+
+      const mediaTex = buildGlassCardMediaTexture(chapter, null);
+      const glassMat = createGlassCardMaterial(this.bgRT.texture, mediaTex, scratchTex, chapter.accent);
+
+      const mesh = new THREE.Mesh(slabGeo, glassMat);
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = angle;
+      mesh.userData = {
+        chapter,
+        index: i,
+        basePos: new THREE.Vector3(x, y, z),
+        baseAngle: angle,
+        hoverLerp: 0,
+      };
+
+      this.cardsGroup.add(mesh);
+      this.cardMeshes.push(mesh);
+
+      if (chapter.image) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const upgraded = buildGlassCardMediaTexture(chapter, img);
+          const old = glassMat.uniforms.uMediaTex.value;
+          glassMat.uniforms.uMediaTex.value = upgraded;
+          if (old) old.dispose();
+        };
+        img.src = chapter.image;
+      }
+    });
+  }
+
+  _spawnRipple(u, v, strength = 1.0) {
+    const now = performance.now();
+    if (now - this.lastRippleTime < 44) return;
+    this.lastRippleTime = now;
+    const slot = this.rippleSlots[this.rippleCursor];
+    slot.x = u;
+    slot.y = v;
+    slot.age = 0.01;
+    slot.strength = strength;
+    this.rippleCursor = (this.rippleCursor + 1) % this.rippleSlots.length;
+  }
+
+  _setPointerFromEvent(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const u = (e.clientX - rect.left) / rect.width;
+    const v = 1.0 - (e.clientY - rect.top) / rect.height;
+    this.pointerUV.set(u, v);
+    this.pointer.set(u * 2 - 1, v * 2 - 1);
+    this.pointerNorm.x = u * 2 - 1;
+    this.pointerNorm.y = v * 2 - 1;
+  }
+
+  _bindEvents() {
+    const el = this.canvas;
+
+    el.addEventListener('pointerdown', (e) => {
+      if (this.paused || this.enteringCardMesh) return;
+      this.isDragging = true;
+      this.dragMoved = false;
+      this.dragStartX = e.clientX;
+      this._setPointerFromEvent(e);
+      this._spawnRipple(this.pointerUV.x, this.pointerUV.y, 1.05);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (this.paused) return;
+      this._setPointerFromEvent(e);
+
+      const moveDist = this.pointerUV.distanceTo(this.lastPointerUV);
+      if (moveDist > 0.009 && this.pointerUV.x >= 0 && this.pointerUV.x <= 1 && this.pointerUV.y >= 0 && this.pointerUV.y <= 1) {
+        this._spawnRipple(this.pointerUV.x, this.pointerUV.y, Math.min(1.0, moveDist * 14.0));
+        this.lastPointerUV.copy(this.pointerUV);
+      }
+
+      if (this.isDragging) {
+        const dx = e.clientX - this.dragStartX;
+        if (Math.abs(dx) > 6) this.dragMoved = true;
+        this.targetDragYaw += dx * 0.0042;
+        this.dragStartX = e.clientX;
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!this.isDragging) return;
+      this.isDragging = false;
+      if (!this.dragMoved && !this.paused && !this.enteringCardMesh) {
+        this._setPointerFromEvent(e);
+        this.raycaster.setFromCamera(this.pointer, this.camera);
+        const hits = this.raycaster.intersectObjects(this.cardMeshes, false);
+        if (hits.length > 0) {
+          this.triggerSlowCardPullIn(hits[0].object.userData.chapter.id);
+        }
+      }
+    });
+
+    el.addEventListener('pointerleave', () => {
+      this.pointer.set(99, 99);
+      this._updateHover(null);
+    });
+
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  // Slow, hypnotic 680ms camera pull-in directly into the clicked glass card!
+  triggerSlowCardPullIn(chapterId) {
+    const mesh = this.cardMeshes.find((m) => m.userData.chapter.id === chapterId);
+    if (!mesh) {
+      this.onSelectChapter(chapterId);
+      return;
+    }
+    this.enteringCardMesh = mesh;
+    this.targetEnterLerp = 1.0;
+
+    setTimeout(() => {
+      this.onSelectChapter(chapterId);
+    }, 640);
+  }
+
+  releaseCardPullIn() {
+    this.targetEnterLerp = 0.0;
+    setTimeout(() => {
+      if (this.targetEnterLerp === 0.0) {
+        this.enteringCardMesh = null;
+      }
+    }, 520);
+  }
+
+  // Sync 3D camera target & scroll depth immediately when switching chapters via NEXT/PREV inside modal!
+  snapToChapter(chapterId) {
+    const frac = this.getScrollFractionForChapter(chapterId);
+    this.setScrollProgress(frac);
+    const mesh = this.cardMeshes.find((m) => m.userData.chapter.id === chapterId);
+    if (mesh) {
+      this.enteringCardMesh = mesh;
+      this.targetEnterLerp = 1.0;
+    }
+  }
+
+  _updateHover(id) {
+    if (this.hoveredId === id) return;
+    this.hoveredId = id;
+    this.canvas.style.cursor = id ? 'pointer' : this.isDragging ? 'grabbing' : 'grab';
+    this.onHoverChange(id);
+  }
+
+  setScrollProgress(p) {
+    this.scrollProgress = THREE.MathUtils.clamp(p, 0, 1);
+    // Cards occupy 0..0.86 of scroll; final 0.86..1.0 descends to the Abyssal Seabed & Bottom Rusty Plate!
+    const cardNorm = THREE.MathUtils.clamp(this.scrollProgress / 0.86, 0, 1);
+    const idx = Math.round(cardNorm * (HUB_CHAPTERS.length - 1));
+    const active = HUB_CHAPTERS[idx]?.id;
+    if (active && active !== this.activeCardId) {
+      this.activeCardId = active;
+      this.onActiveChange(active);
+    }
+  }
+
+  getScrollFractionForChapter(chapterId) {
+    const idx = HUB_CHAPTERS.findIndex((c) => c.id === chapterId);
+    if (idx <= 0) return 0;
+    return (idx / (HUB_CHAPTERS.length - 1)) * 0.86;
+  }
+
+  setPaused(paused) {
+    this.paused = paused;
+  }
+
+  resize() {
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    if (!w || !h) return;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.dpr);
+    this.renderer.setSize(w, h, false);
+
+    const rtW = Math.max(2, Math.floor(w * this.dpr));
+    const rtH = Math.max(2, Math.floor(h * this.dpr));
+    this.bgRT.setSize(rtW, rtH);
+    this.sceneRT.setSize(rtW, rtH);
+
+    this.camera.aspect = w / h;
+    this.camera.fov = w < 860 ? 50 : 40;
+    this.camera.updateProjectionMatrix();
+
+    this.cardMeshes.forEach((m) => {
+      m.material.uniforms.uResolution.value.set(rtW, rtH);
+    });
+    this.postMat.uniforms.uAspect.value = w / h;
+  }
+
+  _render() {
+    this.timer.update();
+    const dt = Math.min(this.timer.getDelta(), 0.05);
+    const t = this.timer.getElapsed();
+
+    const depth = this.scrollProgress; // 0 = near top, 1 = deepest dark ocean floor!
+
+    // 1. Floating top & bottom rusty 20 KG plates bobbing softly in underwater current
+    this.topPlatePivot.position.y = 5.2 + Math.sin(t * 0.85) * 0.16;
+    this.topPlatePivot.rotation.y = Math.sin(t * 0.38) * 0.25 + this.pointerNorm.x * 0.12;
+    this.topPlatePivot.rotation.z = Math.cos(t * 0.62) * 0.06;
+
+    this.bottomPlatePivot.position.y = -13.6 + Math.cos(t * 0.75) * 0.14;
+    this.bottomPlatePivot.rotation.y = -Math.sin(t * 0.34) * 0.32 - this.pointerNorm.x * 0.1;
+    this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.08;
+
+    // 2. Live chaotic intertwined swaying chains connecting both rusty plates!
+    this._updateUnderwaterChains(t);
+
+    // 3. Camera descends smoothly DOWN from Top Plate (0) -> 7 Fixed Cards (0..0.86) -> Abyssal Floor (0.86..1.0)
+    const maxIdx = HUB_CHAPTERS.length - 1;
+    const cardFloat = THREE.MathUtils.clamp(depth / 0.86, 0, 1) * maxIdx;
+    const abyssExtra = Math.max(0, (depth - 0.86) / 0.14); // 0 -> 1 over the final seabed dive!
+
+    const targetHelixAngle = cardFloat * 1.08 + abyssExtra * 0.45;
+    const targetFocusY = 3.6 - cardFloat * 2.35 - abyssExtra * 3.5;
+
+    if (!this.isDragging) {
+      this.targetDragYaw = THREE.MathUtils.damp(this.targetDragYaw, 0, 2.0, dt);
+    }
+    this.dragYaw = THREE.MathUtils.damp(this.dragYaw, this.targetDragYaw, 6.0, dt);
+
+    const camAngle = targetHelixAngle + this.dragYaw + this.pointerNorm.x * 0.14;
+    const baseOrbitDist = window.innerWidth < 860 ? 11.8 : 10.6;
+    const orbitDist = baseOrbitDist - abyssExtra * 1.4;
+
+    const baseCamPos = new THREE.Vector3(
+      Math.sin(camAngle) * orbitDist,
+      targetFocusY + 0.45 + this.pointerNorm.y * 0.4 - abyssExtra * 0.2,
+      Math.cos(camAngle) * orbitDist - 0.35
+    );
+    const baseLookAt = new THREE.Vector3(0, targetFocusY - 0.1 - abyssExtra * 0.85, -0.35);
+
+    // Slow, weighted pull-in lerp directly toward the clicked glass card!
+    this.enterLerp = THREE.MathUtils.damp(this.enterLerp, this.targetEnterLerp, 3.6, dt);
+
+    if (this.enteringCardMesh && this.enterLerp > 0.002) {
+      const m = this.enteringCardMesh;
+      const a = m.userData.baseAngle;
+      // Target point sitting right in front of the glass card face
+      const pullPos = m.position
+        .clone()
+        .add(new THREE.Vector3(Math.sin(a) * 2.35, 0.05, Math.cos(a) * 2.35));
+      baseCamPos.lerp(pullPos, this.enterLerp);
+      baseLookAt.lerp(m.position, this.enterLerp);
+    }
+
+    this.camera.position.lerp(baseCamPos, 1 - Math.exp(-5.5 * dt));
+    this.camera.lookAt(baseLookAt);
+
+    // Progressive underwater depth darkening on scene lighting & fog!
+    this.scene.fog.density = 0.064 + depth * 0.032;
+    this.hemiLight.intensity = THREE.MathUtils.lerp(0.62, 0.18, depth);
+    this.sunShaftLight.intensity = THREE.MathUtils.lerp(2.5, 0.45, depth);
+
+    this.cyanGlow.intensity = THREE.MathUtils.lerp(105, 42, depth);
+    this.cyanGlow.position.set(Math.sin(camAngle + 0.8) * 5.6, targetFocusY + 2.8, Math.cos(camAngle + 0.8) * 5.6);
+
+    this.violetGlow.intensity = THREE.MathUtils.lerp(75, 28, depth);
+    this.violetGlow.position.set(Math.sin(camAngle - 1.1) * 5.4, targetFocusY - 1.5, Math.cos(camAngle - 1.1) * 5.4);
+
+    this.crimsonGlow.intensity = THREE.MathUtils.lerp(80, 95, depth);
+    this.crimsonGlow.position.set(Math.sin(camAngle + 2.2) * 5.0, targetFocusY - 3.2, Math.cos(camAngle + 2.2) * 5.0);
+
+    // Update shaders
+    this.backdropMat.uniforms.uTime.value = t;
+    this.backdropMat.uniforms.uDepth.value = depth;
+    this.backdropMat.uniforms.uMouse.value.set(this.pointerNorm.x, this.pointerNorm.y);
+    this.bokehMat.uniforms.uTime.value = t;
+    this.seabedMat.uniforms.uTime.value = t;
+
+    // 4. Raycast hover on glass cards
+    let hitId = null;
+    if (!this.paused && !this.isDragging && !this.enteringCardMesh && Math.abs(this.pointer.x) <= 1 && Math.abs(this.pointer.y) <= 1) {
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      const hits = this.raycaster.intersectObjects(this.cardMeshes, false);
+      if (hits.length > 0) {
+        hitId = hits[0].object.userData.chapter.id;
+      }
+    }
+    this._updateHover(hitId);
+
+    const targetDamp = this.hoveredId || this.paused || this.enteringCardMesh ? 0.12 : 1.0;
+    this.rippleDamp = THREE.MathUtils.damp(this.rippleDamp, targetDamp, 6.5, dt);
+
+    // 5. Update glass cards (anchored in fixed 3D space with micro-buoyancy!)
+    const rtW = this.bgRT.width;
+    const rtH = this.bgRT.height;
+    this.cardMeshes.forEach((mesh) => {
+      const d = mesh.userData;
+      const isHovered = d.chapter.id === this.hoveredId;
+      const isEntering = this.enteringCardMesh === mesh;
+      d.hoverLerp = THREE.MathUtils.damp(d.hoverLerp, isHovered || isEntering ? 1 : 0, 7.5, dt);
+
+      const distFromActive = Math.abs(d.index - cardFloat);
+      const focusFactor = THREE.MathUtils.clamp(1.0 - distFromActive * 0.72, 0, 1);
+
+      const lift = d.hoverLerp * 0.28;
+      const bob = Math.sin(t * 0.95 + d.index * 1.4) * 0.05;
+      mesh.position.set(
+        d.basePos.x + Math.sin(d.baseAngle) * lift,
+        d.basePos.y + bob,
+        d.basePos.z + Math.cos(d.baseAngle) * lift
+      );
+      mesh.rotation.y = d.baseAngle;
+      mesh.rotation.x = Math.cos(t * 0.75 + d.index) * 0.016;
+      mesh.scale.setScalar(1.0 + d.hoverLerp * 0.04);
+
+      const u = mesh.material.uniforms;
+      u.uTime.value = t;
+      u.uHover.value = d.hoverLerp;
+      u.uFocus.value = focusFactor;
+      u.uDepth.value = depth;
+      u.uDimOthers.value = isEntering ? 0.0 : this.enterLerp;
+      u.uResolution.value.set(rtW, rtH);
+    });
+
+    // 6. Update underwater mouse ripples
+    const rUniforms = this.postMat.uniforms.uRipples.value;
+    for (let i = 0; i < this.rippleSlots.length; i++) {
+      const s = this.rippleSlots[i];
+      if (s.strength > 0.001) {
+        s.age += dt * 1.2;
+        if (s.age > 1.8) s.strength = 0;
+      }
+      rUniforms[i].set(s.x, s.y, s.age, s.strength);
+    }
+    this.postMat.uniforms.uTime.value = t;
+    this.postMat.uniforms.uDepth.value = depth;
+    this.postMat.uniforms.uRippleDamp.value = this.rippleDamp;
+    this.postMat.uniforms.uZoomWarp.value = this.enterLerp;
+
+    // 3-Pass Underwater Refraction Pipeline
+    this.cardsGroup.visible = false;
+    this.renderer.setRenderTarget(this.bgRT);
+    this.renderer.render(this.scene, this.camera);
+
+    this.cardsGroup.visible = true;
+    this.renderer.setRenderTarget(this.sceneRT);
+    this.renderer.render(this.scene, this.camera);
+
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.postScene, this.postCamera);
+  }
+}

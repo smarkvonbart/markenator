@@ -1,2 +1,29 @@
-# markenator
-Markenator | Iron &amp; Sailing — Athlete Portfolio &amp; 3D Underwater Hub (@bartosh_mark)
+# MARKENATOR | Iron & Sport — Марк Бартош (@bartosh_mark)
+
+Официальный сайт-визитка и интерактивное портфолио атлета Марка Бартоша.
+
+## Ключевые фишки
+- **Интерактивный Hero-портрет (как на landonorris.com):** води мышкой (или пальцем на телефоне) по портрету — живая органичная маска проявляет экипировку `SAILING` (кепка, очки, бафф, куртка) поверх портрета в зале (майка, наушники, цепь).
+- **Скролл-сжатие + живой автограф:** при свайпе вверх / скролле портрет плавно уменьшается в центральную рамку, поверх прорисовывается векторный автограф, и страница раскрывается дальше.
+- **Mobile-first + 60 FPS:** оптимизировано под встроенный браузер Instagram.
+- **Единый файл контента:** все тексты, цифры, Reels и контакты (включая Telegram и почту) редактируются в `src/data/content.js`.
+
+## Локальный запуск
+```bash
+npm install
+npm run dev
+```
+
+## Сборка для продакшна
+```bash
+npm run build
+```
+Готовая статика собирается в папку `dist/`.
+
+## Бесплатный деплой (под ссылку в шапку Instagram)
+1. **Vercel (самый быстрый — 1 минута):**
+   - Залей папку на GitHub → зайди на [vercel.com](https://vercel.com) → **Add New Project** → выбери репозиторий → **Deploy** (файл `vercel.json` уже настроен).
+2. **Cloudflare Pages (без лимитов на трафик):**
+   - [pages.cloudflare.com](https://pages.cloudflare.com) → подключи GitHub или просто перетащи папку `dist/` после `npm run build`.
+3. **GitHub Pages:**
+   - В репозитории GitHub открой **Settings → Pages → Source: GitHub Actions** — готовый workflow `.github/workflows/deploy.yml` сам соберёт и опубликует сайт при каждом push в `main`.
