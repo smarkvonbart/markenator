@@ -1066,40 +1066,40 @@ function createHangingShark() {
 
   const upperSnout = makeExtrudedOrganic(
     [
-      [0.06, -0.40],
-      [0.48, -0.28, 0.62, 0.14],
-      [0.60, 0.60, 0.28, 1.02],
-      [0.20, 0.72, 0.24, 0.18],
-      [0.22, -0.14],
+      [0.0, -0.46],
+      [0.48, -0.32, 0.62, 0.14],
+      [0.60, 0.60, 0.28, 1.04],
+      [0.20, 0.72, 0.24, 0.16],
+      [0.18, -0.22],
     ],
-    0.42,
+    0.44,
     0.055,
     dorsalMat
   );
   upperSnout.rotation.y = Math.PI / 2;
-  upperSnout.position.set(0, 0.30, -0.34);
+  upperSnout.position.set(0, 0.26, -0.32);
   jawGroup.add(upperSnout);
 
   const lowerJaw = makeExtrudedOrganic(
     [
-      [-0.06, -0.40],
-      [-0.42, -0.24, -0.48, 0.14],
-      [-0.44, 0.50, -0.26, 0.80],
+      [0.0, -0.46],
+      [-0.42, -0.28, -0.48, 0.14],
+      [-0.44, 0.50, -0.26, 0.82],
       [-0.20, 0.58, -0.22, 0.12],
-      [-0.20, -0.18],
+      [-0.16, -0.24],
     ],
-    0.34,
+    0.36,
     0.045,
     bellyMat
   );
   lowerJaw.rotation.y = Math.PI / 2;
-  lowerJaw.position.set(0, 0.18, 0.32);
+  lowerJaw.position.set(0, 0.16, 0.30);
   jawGroup.add(lowerJaw);
 
   const throatGeo = new THREE.SphereGeometry(0.28, 16, 12);
   throatGeo.scale(0.95, 0.82, 1.05);
   const throat = new THREE.Mesh(throatGeo, mouthInnerMat);
-  throat.position.set(0, -0.24, 0);
+  throat.position.set(0, -0.22, 0);
   jawGroup.add(throat);
 
   // BIG, BOLD, UNMISTAKABLE ZIGZAG ROWS OF WHITE TRIANGULAR SHARK TEETH BITING BOTH FACES OF THE PLATE!
@@ -1126,96 +1126,99 @@ function createHangingShark() {
   const eyeGeo = new THREE.SphereGeometry(0.068, 12, 10);
   for (const sx of [-1, 1]) {
     const eye = new THREE.Mesh(eyeGeo, eyeMat);
-    eye.position.set(sx * 0.26, 0.30, -0.44);
+    eye.position.set(sx * 0.27, 0.28, -0.44);
     jawGroup.add(eye);
   }
 
   // =========================================================================
   // 2. THICK MUSCULAR TORPEDO SHARK BODY HANGING VERTICALLY TAIL-DOWN!
+  //    (Rotated Math.PI so dark dorsal back aligns with -Z snout/dorsal fin
+  //     and pale silver-white belly aligns with +Z lower jaw!)
   // =========================================================================
   const bodyPivot = new THREE.Group();
-  bodyPivot.position.set(0, -0.28, 0);
+  bodyPivot.position.set(0, -0.14, 0);
   root.add(bodyPivot);
 
   const profilePts = [
-    new THREE.Vector2(0.05, 0.06),
-    new THREE.Vector2(0.46, -0.04),
-    new THREE.Vector2(0.58, -0.36),
-    new THREE.Vector2(0.64, -0.82),
-    new THREE.Vector2(0.55, -1.32),
-    new THREE.Vector2(0.40, -1.80),
-    new THREE.Vector2(0.23, -2.24),
-    new THREE.Vector2(0.12, -2.56),
-    new THREE.Vector2(0.05, -2.65),
+    new THREE.Vector2(0.06, 0.16),
+    new THREE.Vector2(0.46, 0.04),
+    new THREE.Vector2(0.58, -0.32),
+    new THREE.Vector2(0.64, -0.80),
+    new THREE.Vector2(0.54, -1.34),
+    new THREE.Vector2(0.38, -1.84),
+    new THREE.Vector2(0.22, -2.28),
+    new THREE.Vector2(0.12, -2.62),
+    new THREE.Vector2(0.05, -2.72),
   ];
-  const bodyGeo = new THREE.LatheGeometry(profilePts, 28);
-  bodyGeo.scale(0.84, 1.0, 1.14);
+  const bodyGeo = new THREE.LatheGeometry(profilePts, 32);
+  bodyGeo.scale(0.84, 1.0, 1.12);
   const bodyMesh = new THREE.Mesh(bodyGeo, skinMat);
+  bodyMesh.rotation.y = Math.PI;
   bodyPivot.add(bodyMesh);
 
   const dorsal = makeExtrudedOrganic(
     [
-      [0.0, 0.42],
-      [0.52, 0.14, 0.92, -0.34],
-      [0.74, -0.46, 0.46, -0.28],
-      [0.16, -0.16, 0.0, -0.48],
+      [0.0, 0.52],
+      [0.54, 0.16, 1.06, -0.34],
+      [0.78, -0.44, 0.44, -0.24],
+      [0.14, -0.14, 0.0, -0.52],
     ],
     0.058,
-    0.025,
+    0.024,
     dorsalMat
   );
   dorsal.rotation.y = Math.PI / 2;
-  dorsal.position.set(0, -0.88, -0.84);
+  dorsal.position.set(0, -0.82, -0.62);
   bodyPivot.add(dorsal);
 
   const dorsal2 = makeExtrudedOrganic(
     [
-      [0.0, 0.14],
-      [0.30, -0.14],
+      [0.0, 0.16],
+      [0.32, -0.14],
       [0.16, -0.18],
-      [0.0, -0.18],
+      [0.0, -0.20],
     ],
     0.03,
     0.014,
     dorsalMat
   );
   dorsal2.rotation.y = Math.PI / 2;
-  dorsal2.position.set(0, -2.06, -0.30);
+  dorsal2.position.set(0, -2.10, -0.24);
   bodyPivot.add(dorsal2);
 
   for (const sx of [-1, 1]) {
     const pec = makeExtrudedOrganic(
       [
-        [0.0, 0.26],
-        [0.52, -0.06, 1.12, -0.64],
-        [0.86, -0.78, 0.38, -0.40],
-        [0.08, -0.24, 0.0, -0.32],
+        [0.0, 0.28],
+        [0.54, -0.06, 1.16, -0.68],
+        [0.86, -0.80, 0.36, -0.38],
+        [0.06, -0.20, 0.0, -0.30],
       ],
-      0.046,
-      0.02,
+      0.044,
+      0.018,
       dorsalMat
     );
-    // Sweep smoothly backward & down along flanks (+Z belly side) matching Mark's red sketch!
-    pec.rotation.y = sx > 0 ? -Math.PI * 0.34 : Math.PI + Math.PI * 0.34;
-    pec.rotation.x = 0.14;
-    pec.position.set(sx * 0.48, -0.92, 0.34);
+    // Embedded cleanly in lower belly flanks, sweeping down-right (+Z) just like Mark's red sketch!
+    pec.rotation.y = sx > 0 ? -Math.PI * 0.44 : Math.PI + Math.PI * 0.44;
+    pec.rotation.z = sx * 0.18;
+    pec.position.set(sx * 0.30, -0.82, 0.36);
     bodyPivot.add(pec);
   }
 
   for (const sx of [-1, 1]) {
     const pel = makeExtrudedOrganic(
       [
-        [0.0, 0.12],
+        [0.0, 0.14],
         [0.36, -0.22],
         [0.18, -0.26],
         [0.0, -0.14],
       ],
-      0.03,
-      0.014,
+      0.028,
+      0.012,
       dorsalMat
     );
-    pel.rotation.y = sx > 0 ? -Math.PI * 0.36 : Math.PI + Math.PI * 0.36;
-    pel.position.set(sx * 0.26, -1.72, 0.18);
+    pel.rotation.y = sx > 0 ? -Math.PI * 0.44 : Math.PI + Math.PI * 0.44;
+    pel.position.set(sx * 0.20, -1.78, 0.22);
     bodyPivot.add(pel);
   }
 
@@ -1223,7 +1226,7 @@ function createHangingShark() {
   // 3. HUGE SWEEPING CRESCENT CAUDAL (TAIL) FIN IN YZ PLANE HANGING DOWNWARD!
   // =========================================================================
   const tailPivot = new THREE.Group();
-  tailPivot.position.set(0, -2.52, 0);
+  tailPivot.position.set(0, -2.58, 0);
   bodyPivot.add(tailPivot);
 
   const tailFin = makeExtrudedOrganic(
