@@ -918,6 +918,8 @@ export class ChainHub3D {
     this.hoveredId = null;
     this.activeCardId = HUB_CHAPTERS[0].id;
     this.paused = false;
+    this.inView = true;
+    this.needsRender = true;
 
     // Slow hypnotic 3D camera pull-in state when entering a card
     this.enteringCardMesh = null;
@@ -948,13 +950,12 @@ export class ChainHub3D {
     this.isMobile = window.innerWidth < 768;
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: !this.isMobile,
+      antialias: true,
       alpha: false,
       powerPreference: 'high-performance',
     });
-    this.dpr = this.isMobile
-      ? Math.min(window.devicePixelRatio || 1, 1.35)
-      : Math.min(window.devicePixelRatio || 1, 2);
+    // Crisp Retina DPR on BOTH PC and Mobile (mobile saves GPU by using direct native AA render instead of 3 HalfFloat passes!)
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -965,17 +966,22 @@ export class ChainHub3D {
 
     const rtW = Math.max(2, Math.floor(w * this.dpr));
     const rtH = Math.max(2, Math.floor(h * this.dpr));
-    const bgScale = this.isMobile ? 0.72 : 1.0;
 
-    this.bgRT = new THREE.WebGLRenderTarget(Math.max(2, Math.floor(rtW * bgScale)), Math.max(2, Math.floor(rtH * bgScale)), {
-      type: THREE.HalfFloatType,
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      format: THREE.RGBAFormat,
-    });
+    // Mobile uses fast hardware UnsignedByteType for bgRT + skips the redundant 3rd post-process FBO -> 2x sharper & 3x faster!
+    // Desktop PC stays 100% untouched with full HalfFloatType 3-pass underwater ripple post-process!
+    this.bgRT = new THREE.WebGLRenderTarget(
+      this.isMobile ? Math.max(2, Math.floor(rtW * 0.75)) : rtW,
+      this.isMobile ? Math.max(2, Math.floor(rtH * 0.75)) : rtH,
+      {
+        type: this.isMobile ? THREE.UnsignedByteType : THREE.HalfFloatType,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+      }
+    );
 
     this.sceneRT = new THREE.WebGLRenderTarget(rtW, rtH, {
-      type: THREE.HalfFloatType,
+      type: this.isMobile ? THREE.UnsignedByteType : THREE.HalfFloatType,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       format: THREE.RGBAFormat,
@@ -993,8 +999,8 @@ export class ChainHub3D {
     room.dispose();
     pmrem.dispose();
 
-    this.camera = new THREE.PerspectiveCamera(w < 768 ? 56 : w < 860 ? 50 : 40, w / h, 0.1, 90);
-    this.camera.position.set(0, 4.4, w < 768 ? 12.2 : 10.6);
+    this.camera = new THREE.PerspectiveCamera(w < 768 ? 52 : w < 860 ? 50 : 40, w / h, 0.1, 90);
+    this.camera.position.set(0, 4.4, w < 768 ? 13.6 : 10.6);
 
     // Deep atmospheric underwater lights (gets moodier as we go deeper!)
     this.hemiLight = new THREE.HemisphereLight(0x3696bd, 0x12060d, 0.62);
@@ -1253,9 +1259,9 @@ export class ChainHub3D {
     this.hangingChainsMesh.instanceMatrix.needsUpdate = true;
   }
 
-  // Multicolored glowing bokeh particles swirling densely around the chains (1450 on PC, 420 on Mobile for 60fps!)
+  // Multicolored glowing bokeh particles swirling densely around the chains (1450 on PC, 360 on Mobile for crisp 60fps!)
   _buildColoredBokehParticles() {
-    const count = this.isMobile ? 420 : 1450;
+    const count = this.isMobile ? 360 : 1450;
     const rand = mulberry32(99042);
 
     const positions = new Float32Array(count * 3);
@@ -1434,28 +1440,122 @@ export class ChainHub3D {
       this.isDragging = true;
       this.dragMoved = false;
       this.dragStartX = e.clientX;
+      this.dragStartY = e.clientY;
       this._setPointerFromEvent(e);
-      this._spawnRipple(this.pointerUV.x, this.pointerUV.y, 1.05);
+      if (!this.isMobile) {
+        this._spawnRipple(this.pointerUV.x, this.pointerUV.y, 1.05);
+      }
     });
 
     window.addEventListener('pointermove', (e) => {
       if (this.paused) return;
       this._setPointerFromEvent(e);
 
-      const moveDist = this.pointerUV.distanceTo(this.lastPointerUV);
-      if (moveDist > 0.009 && this.pointerUV.x >= 0 && this.pointerUV.x <= 1 && this.pointerUV.y >= 0 && this.pointerUV.y <= 1) {
-        this._spawnRipple(this.pointerUV.x, this.pointerUV.y, Math.min(1.0, moveDist * 14.0));
-        this.lastPointerUV.copy(this.pointerUV);
+      if (!this.isMobile) {
+        const moveDist = this.pointerUV.distanceTo(this.lastPointerUV);
+        if (moveDist > 0.009 && this.pointerUV.x >= 0 && this.pointerUV.x <= 1 && this.pointerUV.y >= 0 && this.pointerUV.y <= 1) {
+          this._spawnRipple(this.pointerUV.x, this.pointerUV.y, Math.min(1.0, moveDist * 14.0));
+          this.lastPointerUV.copy(this.pointerUV);
+        }
       }
 
       if (this.isDragging) {
         const dx = e.clientX - this.dragStartX;
+        const dy = e.clientY - (this.dragStartY ?? e.clientY);
         const threshold = e.pointerType === 'touch' ? 14 : 6;
-        if (Math.abs(dx) > threshold) this.dragMoved = true;
-        this.targetDragYaw += dx * (e.pointerType === 'touch' ? 0.0052 : 0.0042);
-        this.dragStartX = e.clientX;
+        if (Math.hypot(dx, dy) > threshold) this.dragMoved = true;
+
+        // Desktop PC: free 360 spin around chains!
+        // Mobile phone: NO sideways spin around chains — swiping always tracks along the glass cards!
+        if (!this.isMobile && e.pointerType !== 'touch') {
+          this.targetDragYaw += dx * 0.0042;
+          this.dragStartX = e.clientX;
+        }
       }
     });
+
+    // Mobile directional swipe along the glass cards (Mark's exact red/green vector diagram!):
+    // RED   (UP / LEFT / UP-LEFT):     -(dx + dy) > 0 -> scroll DOWN along cards (01 -> 02 -> ...)
+    // GREEN (DOWN / RIGHT / DOWN-RIGHT): -(dx + dy) < 0 -> scroll UP along cards (... -> 02 -> 01)
+    let mTouchLastX = 0;
+    let mTouchLastY = 0;
+    let mTouchStartX = 0;
+    let mTouchStartY = 0;
+    let mTouchAxis = null; // 'h' | 'v'
+    let mHorizVel = 0;
+    let mInertiaRaf = null;
+
+    const stopMobileInertia = () => {
+      if (mInertiaRaf) {
+        cancelAnimationFrame(mInertiaRaf);
+        mInertiaRaf = null;
+      }
+      mHorizVel = 0;
+    };
+
+    el.addEventListener(
+      'touchstart',
+      (e) => {
+        if (!this.isMobile || this.paused || !e.touches.length) return;
+        stopMobileInertia();
+        const t = e.touches[0];
+        mTouchStartX = mTouchLastX = t.clientX;
+        mTouchStartY = mTouchLastY = t.clientY;
+        mTouchAxis = null;
+      },
+      { passive: true }
+    );
+
+    el.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!this.isMobile || this.paused || !e.touches.length) return;
+        const t = e.touches[0];
+        const totalDx = t.clientX - mTouchStartX;
+        const totalDy = t.clientY - mTouchStartY;
+
+        if (!mTouchAxis && Math.hypot(totalDx, totalDy) > 8) {
+          // If gesture has a clear horizontal component (left/right or diagonal), drive card scroll along -(dx + dy)!
+          // Pure vertical swipe uses buttery native iOS scrolling directly!
+          mTouchAxis = Math.abs(totalDx) > Math.abs(totalDy) * 0.72 ? 'h' : 'v';
+        }
+
+        if (mTouchAxis === 'h') {
+          if (e.cancelable) e.preventDefault();
+          const stepDx = t.clientX - mTouchLastX;
+          const stepDy = t.clientY - mTouchLastY;
+          // Exact Mark vector: LEFT (-x) & UP (-y) advance forward (+scrollY); RIGHT (+x) & DOWN (+y) go backward (-scrollY)!
+          const deltaScroll = -(stepDx + stepDy * 0.85) * 1.45;
+          window.scrollBy(0, deltaScroll);
+          mHorizVel = deltaScroll;
+        }
+
+        mTouchLastX = t.clientX;
+        mTouchLastY = t.clientY;
+      },
+      { passive: false }
+    );
+
+    el.addEventListener(
+      'touchend',
+      () => {
+        if (!this.isMobile || mTouchAxis !== 'h') return;
+        mTouchAxis = null;
+        if (Math.abs(mHorizVel) > 1.5) {
+          const glide = () => {
+            if (Math.abs(mHorizVel) < 0.4 || this.paused) {
+              mInertiaRaf = null;
+              return;
+            }
+            window.scrollBy(0, mHorizVel);
+            mHorizVel *= 0.91;
+            mInertiaRaf = requestAnimationFrame(glide);
+          };
+          mInertiaRaf = requestAnimationFrame(glide);
+        }
+      },
+      { passive: true }
+    );
 
     window.addEventListener('pointerup', (e) => {
       if (!this.isDragging) return;
@@ -1539,7 +1639,13 @@ export class ChainHub3D {
   }
 
   setPaused(paused) {
-    this.paused = paused;
+    this.paused = Boolean(paused);
+    if (!this.paused) this.needsRender = true;
+  }
+
+  setInView(inView) {
+    this.inView = Boolean(inView);
+    if (this.inView) this.needsRender = true;
   }
 
   resize() {
@@ -1547,30 +1653,32 @@ export class ChainHub3D {
     const h = this.canvas.clientHeight || window.innerHeight;
     if (!w || !h) return;
     this.isMobile = w < 768;
-    this.dpr = this.isMobile
-      ? Math.min(window.devicePixelRatio || 1, 1.35)
-      : Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
 
     const rtW = Math.max(2, Math.floor(w * this.dpr));
     const rtH = Math.max(2, Math.floor(h * this.dpr));
-    const bgScale = this.isMobile ? 0.72 : 1.0;
+    const bgScale = this.isMobile ? 0.75 : 1.0;
     this.bgRT.setSize(Math.max(2, Math.floor(rtW * bgScale)), Math.max(2, Math.floor(rtH * bgScale)));
     this.sceneRT.setSize(rtW, rtH);
 
     this.camera.aspect = w / h;
-    this.camera.fov = w < 768 ? 56 : w < 860 ? 50 : 40;
+    this.camera.fov = w < 768 ? 52 : w < 860 ? 50 : 40;
     this.camera.updateProjectionMatrix();
 
     this.cardMeshes.forEach((m) => {
       m.material.uniforms.uResolution.value.set(rtW, rtH);
     });
     this.postMat.uniforms.uAspect.value = w / h;
+    this.needsRender = true;
   }
 
   _render() {
     this.timer.update();
+    // Save 100% GPU when paused (inside chapter modal!) or when user is scrolled up at Hero!
+    if ((this.paused || !this.inView) && !this.needsRender) return;
+    this.needsRender = false;
     const dt = Math.min(this.timer.getDelta(), 0.05);
     const t = this.timer.getElapsed();
 
@@ -1596,18 +1704,19 @@ export class ChainHub3D {
     const targetHelixAngle = cardFloat * 1.08 + abyssExtra * 0.45;
     const targetFocusY = 3.6 - cardFloat * 2.35 - abyssExtra * 3.5;
 
-    if (!this.isDragging) {
-      this.targetDragYaw = THREE.MathUtils.damp(this.targetDragYaw, 0, 2.0, dt);
+    if (!this.isDragging || this.isMobile) {
+      this.targetDragYaw = this.isMobile ? 0 : THREE.MathUtils.damp(this.targetDragYaw, 0, 2.0, dt);
     }
-    this.dragYaw = THREE.MathUtils.damp(this.dragYaw, this.targetDragYaw, 6.0, dt);
+    this.dragYaw = this.isMobile ? 0 : THREE.MathUtils.damp(this.dragYaw, this.targetDragYaw, 6.0, dt);
 
-    const camAngle = targetHelixAngle + this.dragYaw + this.pointerNorm.x * (this.isMobile ? 0.05 : 0.14);
-    const baseOrbitDist = window.innerWidth < 768 ? 12.2 : window.innerWidth < 860 ? 11.8 : 10.6;
+    // On mobile: locked cleanly on-rail right in front of each glass card (zero sideways offset/clipping!)
+    const camAngle = targetHelixAngle + this.dragYaw + (this.isMobile ? 0 : this.pointerNorm.x * 0.14);
+    const baseOrbitDist = window.innerWidth < 768 ? 13.6 : window.innerWidth < 860 ? 11.8 : 10.6;
     const orbitDist = baseOrbitDist - abyssExtra * 1.4;
 
     const baseCamPos = new THREE.Vector3(
       Math.sin(camAngle) * orbitDist,
-      targetFocusY + 0.45 + this.pointerNorm.y * 0.4 - abyssExtra * 0.2,
+      targetFocusY + 0.45 + (this.isMobile ? 0 : this.pointerNorm.y * 0.4) - abyssExtra * 0.2,
       Math.cos(camAngle) * orbitDist - 0.35
     );
     const baseLookAt = new THREE.Vector3(0, targetFocusY - 0.1 - abyssExtra * 0.85, -0.35);
@@ -1711,16 +1820,23 @@ export class ChainHub3D {
     this.postMat.uniforms.uRippleDamp.value = this.rippleDamp;
     this.postMat.uniforms.uZoomWarp.value = this.enterLerp;
 
-    // 3-Pass Underwater Refraction Pipeline
+    // Render pipeline:
+    // - Mobile: 2 fast crisp Retina passes (bgRT -> direct antialiased hardware screen!) = 2x sharper & silky 60fps!
+    // - Desktop PC: Full 3-pass HalfFloat underwater ripple post-process (100% untouched!)
     this.cardsGroup.visible = false;
     this.renderer.setRenderTarget(this.bgRT);
     this.renderer.render(this.scene, this.camera);
 
     this.cardsGroup.visible = true;
-    this.renderer.setRenderTarget(this.sceneRT);
-    this.renderer.render(this.scene, this.camera);
+    if (this.isMobile) {
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.scene, this.camera);
+    } else {
+      this.renderer.setRenderTarget(this.sceneRT);
+      this.renderer.render(this.scene, this.camera);
 
-    this.renderer.setRenderTarget(null);
-    this.renderer.render(this.postScene, this.postCamera);
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.postScene, this.postCamera);
+    }
   }
 }

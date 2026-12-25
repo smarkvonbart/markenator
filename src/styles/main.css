@@ -129,6 +129,13 @@ textarea:focus-visible {
   will-change: clip-path;
 }
 
+html.is-scroll-locked,
+html.is-scroll-locked body,
+html.is-modal-open,
+html.is-modal-open body {
+  overflow: hidden !important;
+}
+
 /* Top Scroll Progress Hairline */
 .scroll-progress {
   position: fixed;
@@ -1947,46 +1954,78 @@ textarea:focus-visible {
     height: 110px;
   }
 
-  /* Full-bleed edge-to-edge Mobile Chapter Modal with compact Prev/Next + scaled glass cracks */
+  /* Full-bleed edge-to-edge Mobile Chapter Modal: pinned top bar NEVER clipped, crisp 60fps scroll, swipe-down to exit! */
+  .chapter-modal {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: stretch;
+    transition: opacity 280ms ease;
+  }
+  .chapter-modal__backdrop {
+    background: rgba(2, 5, 11, 0.86);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .chapter-modal__sheet {
-    width: 100vw;
-    height: 100svh;
-    height: 100dvh;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    flex: 1 1 auto;
     border: none;
     border-radius: 0;
+    background: linear-gradient(155deg, rgba(10, 18, 30, 0.94) 0%, rgba(5, 9, 16, 0.97) 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: inset 0 1px 0 rgba(196, 236, 255, 0.24);
+    transform: none;
+    transition: opacity 280ms ease;
+  }
+  .chapter-modal.is-open .chapter-modal__sheet {
+    transform: none;
   }
   .chapter-modal__bar {
+    position: sticky;
+    top: 0;
+    z-index: 12;
     grid-template-columns: 1fr auto;
     padding: max(12px, env(safe-area-inset-top)) 14px 12px;
     gap: 8px;
+    background: rgba(5, 9, 16, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
   .chapter-modal__name {
-    font-size: 17px;
+    font-size: 16px;
   }
   .chapter-modal__controls {
     gap: 6px;
   }
   .modal-nav-btn,
   .modal-close-btn {
-    padding: 7px 10px;
+    padding: 8px 10px;
     font-size: 10px;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
   }
   .chapter-modal__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    overscroll-behavior-y: contain;
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
   }
   .glass-crack--tl,
   .glass-crack--tr {
-    width: 96px;
+    width: 88px;
+    top: 52px;
   }
   .glass-crack--bl,
   .glass-crack--br {
-    width: 106px;
+    width: 96px;
   }
   .glass-crack--mid-l,
   .glass-crack--mid-r {
-    width: 24px;
+    width: 22px;
   }
   .chapter-strip__title--pain-split {
     font-size: clamp(2rem, 9vw, 3rem);

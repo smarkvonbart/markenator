@@ -18,21 +18,59 @@ function boot() {
   window.scrollTo(0, 0);
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouchMobile =
+    window.matchMedia('(max-width: 767px)').matches ||
+    ('ontouchstart' in window && window.innerWidth < 860);
 
-  // Smooth inertial scrolling (Lenis + GSAP ScrollTrigger)
-  const lenis = new Lenis({
-    duration: prefersReduced ? 0.01 : 1.18,
-    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    smoothWheel: !prefersReduced,
-    touchMultiplier: 1.15,
-  });
+  // Desktop PC: Lenis smooth inertial scrolling (100% untouched!).
+  // Mobile Phone: native 120Hz hardware touch momentum (zero Lenis touch-jitter!).
+  const rawLenis = isTouchMobile
+    ? null
+    : new Lenis({
+        duration: prefersReduced ? 0.01 : 1.18,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: !prefersReduced,
+        touchMultiplier: 1.15,
+      });
+
+  const lenis = {
+    stop() {
+      if (rawLenis) rawLenis.stop();
+      else document.documentElement.classList.add('is-scroll-locked');
+    },
+    start() {
+      if (rawLenis) rawLenis.start();
+      else document.documentElement.classList.remove('is-scroll-locked');
+    },
+    scrollTo(target, opts = {}) {
+      if (rawLenis) {
+        rawLenis.scrollTo(target, opts);
+        return;
+      }
+      let y = 0;
+      if (typeof target === 'number') {
+        y = target;
+      } else if (typeof target === 'string') {
+        const el = document.querySelector(target);
+        if (el) y = el.getBoundingClientRect().top + window.scrollY;
+      } else if (target && typeof target.getBoundingClientRect === 'function') {
+        y = target.getBoundingClientRect().top + window.scrollY;
+      }
+      window.scrollTo({ top: y, behavior: opts.immediate ? 'auto' : 'smooth' });
+    },
+  };
+
   lenis.scrollTo(0, { immediate: true });
 
-  lenis.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add((time) => {
-    lenis.raf(time * 1000);
-  });
-  gsap.ticker.lagSmoothing(0);
+  if (rawLenis) {
+    rawLenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((time) => {
+      rawLenis.raf(time * 1000);
+    });
+    gsap.ticker.lagSmoothing(0);
+  } else {
+    window.addEventListener('scroll', () => ScrollTrigger.update(), { passive: true });
+  }
 
   // =========================================================================
   // 0. MINIMAL PRELOADER — UNIFORM MARKENATOR FILL -> CLEAN FADE OUT
@@ -311,8 +349,10 @@ function boot() {
     modalScroll.scrollTop = 0;
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('is-modal-open');
     lenis.stop();
     hub3D.setPaused(true);
+    heroGL.setPaused(true);
   };
 
   const closeChapter = () => {
@@ -320,6 +360,7 @@ function boot() {
     const exitId = currentChapterId;
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('is-modal-open');
     if (modalExitHint) modalExitHint.classList.remove('is-exiting');
     lenis.start();
     if (exitId) {
@@ -331,6 +372,7 @@ function boot() {
     }
     hub3D.setPaused(false);
     hub3D.releaseCardPullIn();
+    syncWebGLVisibility();
     currentChapterId = null;
     upwardExitAccum = 0;
   };
@@ -364,8 +406,10 @@ function boot() {
       btn.setAttribute('aria-expanded', String(!isOpen));
       btn.querySelector('span').textContent = isOpen ? 'Подробнее' : 'Свернуть';
       if (!isOpen) {
+        // Scroll STRICTLY inside #chapter-modal-scroll (NEVER scrollIntoView, which pushes iOS header offscreen!)
         setTimeout(() => {
-          drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const targetTop = Math.max(0, drawer.offsetTop - 20);
+          modalScroll.scrollTo({ top: targetTop, behavior: 'smooth' });
         }, 60);
       }
     });
@@ -402,9 +446,46 @@ function boot() {
     { passive: false }
   );
 
-  // Subtle interactive 3D tilt on chapter photos when moving mouse inside an open chapter!
+  // TOUCH SWIPE DOWN AT TOP OF CHAPTER (mobile equivalent of scrolling up to exit back to 3D!)
+  let modalTouchStartY = 0;
+  let modalTouchPulling = false;
+  modalScroll.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!modal.classList.contains('is-open') || !e.touches.length) return;
+      modalTouchStartY = e.touches[0].clientY;
+      modalTouchPulling = modalScroll.scrollTop <= 2;
+    },
+    { passive: true }
+  );
+  modalScroll.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!modalTouchPulling || !modal.classList.contains('is-open') || !e.touches.length) return;
+      if (performance.now() - modalOpenedAt < 350) return;
+      if (modalScroll.scrollTop > 2) {
+        modalTouchPulling = false;
+        return;
+      }
+      const dy = e.touches[0].clientY - modalTouchStartY;
+      if (dy > 78) {
+        modalTouchPulling = false;
+        closeChapter();
+      }
+    },
+    { passive: true }
+  );
+  modalScroll.addEventListener(
+    'touchend',
+    () => {
+      modalTouchPulling = false;
+    },
+    { passive: true }
+  );
+
+  // Subtle interactive 3D tilt on chapter photos (Desktop pointer only, skipped on touch!)
   modalScroll.addEventListener('pointermove', (e) => {
-    if (!modal.classList.contains('is-open')) return;
+    if (e.pointerType === 'touch' || !modal.classList.contains('is-open')) return;
     const activePanel = modalScroll.querySelector('.chapter-panel.is-active');
     if (!activePanel) return;
     const rect = modalScroll.getBoundingClientRect();
@@ -469,6 +550,32 @@ function boot() {
       }
     },
   });
+
+  // Pause whichever WebGL canvas is offscreen so Hero + 3D Hub NEVER compete for mobile GPU!
+  const heroSectionEl = document.getElementById('hero');
+  const syncWebGLVisibility = () => {
+    if (modal.classList.contains('is-open')) {
+      heroGL.setPaused(true);
+      hub3D.setInView(false);
+      return;
+    }
+    const vh = window.innerHeight || 800;
+    const heroRect = heroSectionEl?.getBoundingClientRect();
+    const hubRect = hubStage?.getBoundingClientRect();
+    const heroVisible = !heroRect || (heroRect.bottom > -80 && heroRect.top < vh + 80);
+    const hubVisible = !hubRect || (hubRect.bottom > -80 && hubRect.top < vh + 120);
+    heroGL.setPaused(!heroVisible);
+    hub3D.setInView(hubVisible);
+    if (bgVideo) {
+      if (heroVisible && bgVideo.paused) {
+        bgVideo.play().catch(() => {});
+      } else if (!heroVisible && !bgVideo.paused) {
+        bgVideo.pause();
+      }
+    }
+  };
+  window.addEventListener('scroll', syncWebGLVisibility, { passive: true });
+  syncWebGLVisibility();
 
   // Left-side Active Theory nav: clicking flies the 3D camera smoothly straight to that card
   // (and clicking the already-active card slowly pulls in & opens it!)

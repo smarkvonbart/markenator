@@ -379,6 +379,7 @@ export class LandoHeroGL {
 
     this.startTime = performance.now();
     this.rafId = null;
+    this.paused = false;
 
     this._initGL();
     this._bindEvents();
@@ -631,6 +632,10 @@ export class LandoHeroGL {
     this.ironImg.src = this.ironSrc;
     this.sailImg.src = this.sailSrc;
     this.wireImg.src = this.wireSrc;
+  }
+
+  setPaused(paused) {
+    this.paused = Boolean(paused);
   }
 
   setIdlePaused(paused) {
@@ -942,7 +947,7 @@ export class LandoHeroGL {
     const tick = (now) => {
       const dt = Math.min(48, now - prev);
       prev = now;
-      if (this.width > 0 && this.height > 0) {
+      if (!this.paused && this.width > 0 && this.height > 0) {
         this._update(dt, now);
         this._render(now);
       }
