@@ -3,7 +3,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { LandoHeroGL } from './heroReveal.js';
 import { ChainHub3D, HUB_CHAPTERS } from './chainHub3D.js';
-import { PreloaderWaterGL } from './preloaderWater.js';
 import { SURVEY_CONFIG } from './surveyConfig.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -36,19 +35,10 @@ function boot() {
   gsap.ticker.lagSmoothing(0);
 
   // =========================================================================
-  // 0. PRELOADER CONTROLLER — UNIFORM LOAD + CAMERA ZOOM + WATER SURFACE DIVE!
+  // 0. MINIMAL PRELOADER — UNIFORM MARKENATOR FILL -> CLEAN FADE OUT
   // =========================================================================
   const preloaderEl = document.getElementById('site-preloader');
-  const preloaderCore = document.getElementById('preloader-core');
-  const preloaderBg = document.getElementById('preloader-bg');
   const preloaderBrand = document.getElementById('preloader-brand');
-  const preloaderBar = document.getElementById('preloader-bar');
-  const preloaderSpark = document.getElementById('preloader-spark');
-  const preloaderPct = document.getElementById('preloader-pct');
-  const preloaderStatus = document.getElementById('preloader-status');
-  const heroStickyEl = document.querySelector('.hero-sticky');
-  const waterCanvas = document.getElementById('preloader-water-canvas');
-  const waterGL = preloaderEl && waterCanvas ? new PreloaderWaterGL(waterCanvas) : null;
 
   const preloaderStart = performance.now();
   let heroTexturesPct = 0;
@@ -57,28 +47,14 @@ function boot() {
   let videoReady = false;
   let preloaderDismissed = false;
   let displayPct = 0;
-  let diving = false;
-  let diveStart = 0;
-  let waterLiveSet = false;
 
   if (preloaderEl) {
     lenis.stop();
-    if (waterGL) waterGL.render(0, 0);
   }
 
   const updatePreloaderUI = (pct) => {
     const clamped = Math.max(0, Math.min(100, pct));
-    const rounded = Math.round(clamped);
     if (preloaderBrand) preloaderBrand.style.setProperty('--load-pct', `${clamped.toFixed(1)}%`);
-    if (preloaderBar) preloaderBar.style.width = `${clamped.toFixed(1)}%`;
-    if (preloaderSpark) preloaderSpark.style.left = `${clamped.toFixed(1)}%`;
-    if (preloaderPct) preloaderPct.textContent = `${String(rounded).padStart(2, '0')}%`;
-    if (preloaderStatus) {
-      if (rounded < 34) preloaderStatus.textContent = 'LOADING HERO';
-      else if (rounded < 68) preloaderStatus.textContent = 'CALIBRATING 3D';
-      else if (rounded < 100) preloaderStatus.textContent = 'APPROACHING SURFACE';
-      else preloaderStatus.textContent = 'DIVING IN';
-    }
   };
 
   if (document.fonts && document.fonts.ready) {
@@ -142,27 +118,33 @@ function boot() {
     videoReady = true;
   }
 
-  // Uniform linear loading + STRONG camera zoom-in on vertical waterfall + physical pass-through into Hero!
+  // Uniform smooth MARKENATOR fill -> clean fade-out once Hero & fonts are painted (zero video flash!)
   if (preloaderEl) {
-    const uniformDuration = prefersReduced ? 180 : 2250; // steady uniform 0 -> 100% cruise!
-    const diveDuration = prefersReduced ? 160 : 1750; // camera gets inches from waterfall & visibly passes through!
-    const videoMaxWait = 2400;
-    const hardTimeout = 6800;
+    const uniformDuration = prefersReduced ? 150 : 1450;
+    const videoMaxWait = 2200;
+    const hardTimeout = 6000;
     let lastFrameTime = performance.now();
 
-    const finishPreloader = () => {
+    const dismissPreloader = () => {
       if (preloaderDismissed) return;
       preloaderDismissed = true;
-      window.scrollTo(0, 0);
-      lenis.scrollTo(0, { immediate: true, force: true });
-      if (heroStickyEl) heroStickyEl.style.transform = '';
-      document.documentElement.classList.remove('is-loading');
-      preloaderEl.classList.add('is-done', 'is-hidden');
-      if (waterGL) waterGL.destroy();
-      lenis.start();
-      ScrollTrigger.refresh();
-      heroGL.setIdlePaused(false);
-      heroGL.resetIdleTimer();
+      updatePreloaderUI(100);
+      heroGL._renderWallTextTextures();
+
+      setTimeout(() => {
+        window.scrollTo(0, 0);
+        lenis.scrollTo(0, { immediate: true, force: true });
+        document.documentElement.classList.remove('is-loading');
+        preloaderEl.classList.add('is-done');
+        lenis.start();
+        ScrollTrigger.refresh();
+        heroGL.setIdlePaused(false);
+        heroGL.resetIdleTimer();
+
+        setTimeout(() => {
+          preloaderEl.classList.add('is-hidden');
+        }, 680);
+      }, prefersReduced ? 40 : 160);
     };
 
     const tickLoader = (now) => {
@@ -171,101 +153,25 @@ function boot() {
       lastFrameTime = now;
       const elapsed = now - preloaderStart;
 
-      // Once Hero WebGL canvas underneath is 100% painted, switch preloader CSS bg to transparent
-      // so the translucent vertical waterfall curtain reveals Mark's Hero shimmering right behind it!
-      if (heroPainted && !waterLiveSet) {
-        waterLiveSet = true;
-        heroGL._renderWallTextTextures();
-        if (waterGL) {
-          waterGL.render(displayPct / 100, 0);
-          preloaderEl.classList.add('is-water-live');
-        }
+      const videoGate = videoReady || elapsed >= videoMaxWait;
+      const allReady = (heroPainted && fontsReady && videoGate) || elapsed >= hardTimeout;
+
+      const baseSpeed = 100 / (uniformDuration / 1000);
+      const assetCap = allReady
+        ? 100
+        : Math.min(94, 18 + heroTexturesPct * 54 + (fontsReady ? 12 : 0) + (heroPainted ? 10 : 0));
+
+      if (displayPct < assetCap) {
+        const remaining = assetCap - displayPct;
+        const speed = allReady ? baseSpeed : Math.min(baseSpeed, Math.max(6, remaining * 1.4));
+        displayPct = Math.min(assetCap, displayPct + speed * dt);
       }
 
-      if (!diving) {
-        const videoGate = videoReady || elapsed >= videoMaxWait;
-        const allReady = (heroPainted && fontsReady && videoGate) || elapsed >= hardTimeout;
+      updatePreloaderUI(displayPct);
 
-        // Strictly uniform cruise velocity (~44.4%/sec) so progress NEVER jumps or stutters!
-        const baseSpeed = 100 / (uniformDuration / 1000);
-        const assetCap = allReady
-          ? 100
-          : Math.min(94, 18 + heroTexturesPct * 54 + (fontsReady ? 12 : 0) + (heroPainted ? 10 : 0));
-
-        if (displayPct < assetCap) {
-          const remaining = assetCap - displayPct;
-          const speed = allReady ? baseSpeed : Math.min(baseSpeed, Math.max(6, remaining * 1.4));
-          displayPct = Math.min(assetCap, displayPct + speed * dt);
-        }
-
-        const loadNorm = displayPct / 100;
-        updatePreloaderUI(displayPct);
-
-        // STRONG dramatic camera push-in: MARKENATOR on the waterfall grows 3x larger (0.54 -> 1.62)!
-        if (preloaderCore) {
-          const zoomCurve = Math.pow(loadNorm, 1.18);
-          const coreScale = 0.54 + zoomCurve * 1.08; // 0.54 -> 1.62 strong push-in!
-          preloaderCore.style.transform = `scale(${coreScale.toFixed(4)})`;
-        }
-        if (preloaderBg) {
-          // Fade out dark grid as the falling waterfall takes full visual stage
-          const bgOp = 1 - Math.max(0, (loadNorm - 0.35) / 0.45);
-          preloaderBg.style.opacity = bgOp.toFixed(3);
-        }
-        if (heroStickyEl && heroPainted) {
-          // Hero behind the waterfall subtly zooms closer too (0.94 -> 1.02 -> 1.12 -> settles 1.00)
-          const heroScale = 0.92 + loadNorm * 0.14;
-          heroStickyEl.style.transform = `scale(${heroScale.toFixed(4)})`;
-        }
-        if (waterGL) {
-          // Only let waterfall become translucent after heroPainted === true so video NEVER flashes!
-          const safeLoad = heroPainted ? loadNorm : Math.min(loadNorm, 0.48);
-          waterGL.render(safeLoad, 0);
-        }
-
-        if (allReady && displayPct >= 99.9) {
-          diving = true;
-          diveStart = now;
-          updatePreloaderUI(100);
-          preloaderEl.classList.add('is-complete');
-          if (preloaderBg) preloaderBg.style.opacity = '0';
-          heroGL._renderWallTextTextures();
-        }
-      } else {
-        // CAMERA GETS RIGHT UP AGAINST THE FALLING WATERFALL & PHYSICALLY PASSES THROUGH IT!
-        const rawDive = Math.min(1, (now - diveStart) / diveDuration);
-        const diveEase =
-          rawDive < 0.5
-            ? 2 * rawDive * rawDive
-            : 1 - Math.pow(-2 * rawDive + 2, 2) / 2;
-
-        if (preloaderCore) {
-          // MARKENATOR rockets right past the lens (1.62 -> 4.6!) as the camera flies straight through the waterfall!
-          const zoomPast = 1.62 + Math.pow(diveEase, 1.25) * 3.05;
-          const coreOp = Math.max(0, 1 - Math.max(0, rawDive - 0.06) * 2.15);
-          const coreBlur = Math.pow(rawDive, 1.2) * 14;
-          preloaderCore.style.transform = `scale(${zoomPast.toFixed(4)})`;
-          preloaderCore.style.opacity = coreOp.toFixed(3);
-          preloaderCore.style.filter = coreBlur > 0.2 ? `blur(${coreBlur.toFixed(1)}px)` : '';
-        }
-
-        if (heroStickyEl) {
-          // Hero glides smoothly from slightly zoomed-in (1.06 -> 1.14 during water pierce -> settles cleanly to 1.00!)
-          const heroScale =
-            rawDive < 0.35
-              ? 1.06 + (rawDive / 0.35) * 0.06
-              : 1.12 - ((rawDive - 0.35) / 0.65) * 0.12;
-          heroStickyEl.style.transform = Math.abs(heroScale - 1) > 0.0005 ? `scale(${heroScale.toFixed(4)})` : '';
-        }
-
-        if (waterGL) {
-          waterGL.render(1.0, diveEase);
-        }
-
-        if (rawDive >= 1) {
-          finishPreloader();
-          return;
-        }
+      if (allReady && displayPct >= 99.9) {
+        dismissPreloader();
+        return;
       }
 
       requestAnimationFrame(tickLoader);
