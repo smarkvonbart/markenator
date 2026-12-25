@@ -245,10 +245,10 @@ function createGlassScratchTexture() {
   return tex;
 }
 
-// Weathered RUSTY cast-iron texture (color + pitted bump + roughness)
-function createRustyPlateTextures() {
+// Weathered RUSTY / CAST-IRON / PATINA plate texture generator (supports varied weights & finishes!)
+function createRustyPlateTextures(weightLabel = '20 KG', variant = 'rust', seed = 42065) {
   const size = 1024;
-  const rand = mulberry32(42065);
+  const rand = mulberry32(seed);
 
   const colC = document.createElement('canvas');
   colC.width = colC.height = size;
@@ -266,11 +266,28 @@ function createRustyPlateTextures() {
   const cy = size / 2;
 
   const baseGrad = ctx.createRadialGradient(cx, cy, 45, cx, cy, size * 0.5);
-  baseGrad.addColorStop(0, '#272321');
-  baseGrad.addColorStop(0.28, '#1a191a');
-  baseGrad.addColorStop(0.68, '#241e1b');
-  baseGrad.addColorStop(0.88, '#362319');
-  baseGrad.addColorStop(1, '#141110');
+  if (variant === 'darkIron') {
+    baseGrad.addColorStop(0, '#1e2329');
+    baseGrad.addColorStop(0.55, '#15191f');
+    baseGrad.addColorStop(0.88, '#23282e');
+    baseGrad.addColorStop(1, '#0e1116');
+  } else if (variant === 'bronze') {
+    baseGrad.addColorStop(0, '#232a22');
+    baseGrad.addColorStop(0.55, '#1c231c');
+    baseGrad.addColorStop(0.88, '#342c1d');
+    baseGrad.addColorStop(1, '#121712');
+  } else if (variant === 'heavyRust') {
+    baseGrad.addColorStop(0, '#361f14');
+    baseGrad.addColorStop(0.55, '#29170f');
+    baseGrad.addColorStop(0.88, '#4a2614');
+    baseGrad.addColorStop(1, '#1a0e09');
+  } else {
+    baseGrad.addColorStop(0, '#272321');
+    baseGrad.addColorStop(0.28, '#1a191a');
+    baseGrad.addColorStop(0.68, '#241e1b');
+    baseGrad.addColorStop(0.88, '#362319');
+    baseGrad.addColorStop(1, '#141110');
+  }
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, size, size);
 
@@ -289,16 +306,26 @@ function createRustyPlateTextures() {
 
     const rustTone = rand();
     let r, g, b, a;
-    if (rustTone < 0.45) {
-      r = 122 + Math.floor(rand() * 55);
-      g = 44 + Math.floor(rand() * 26);
+    if (variant === 'darkIron') {
+      r = rustTone < 0.35 ? 92 + Math.floor(rand() * 38) : 34 + Math.floor(rand() * 26);
+      g = rustTone < 0.35 ? 46 + Math.floor(rand() * 20) : 40 + Math.floor(rand() * 28);
+      b = rustTone < 0.35 ? 24 + Math.floor(rand() * 14) : 48 + Math.floor(rand() * 32);
+      a = 0.24 + rand() * 0.30;
+    } else if (variant === 'bronze') {
+      r = rustTone < 0.5 ? 54 + Math.floor(rand() * 34) : 112 + Math.floor(rand() * 44);
+      g = rustTone < 0.5 ? 88 + Math.floor(rand() * 38) : 76 + Math.floor(rand() * 30);
+      b = rustTone < 0.5 ? 64 + Math.floor(rand() * 28) : 32 + Math.floor(rand() * 18);
+      a = 0.26 + rand() * 0.30;
+    } else if (rustTone < 0.45) {
+      r = (variant === 'heavyRust' ? 150 : 122) + Math.floor(rand() * 55);
+      g = (variant === 'heavyRust' ? 54 : 44) + Math.floor(rand() * 26);
       b = 16 + Math.floor(rand() * 14);
       a = 0.28 + rand() * 0.34;
     } else if (rustTone < 0.75) {
-      r = 165 + Math.floor(rand() * 48);
-      g = 66 + Math.floor(rand() * 30);
+      r = (variant === 'heavyRust' ? 190 : 165) + Math.floor(rand() * 48);
+      g = (variant === 'heavyRust' ? 76 : 66) + Math.floor(rand() * 30);
       b = 20 + Math.floor(rand() * 16);
-      a = 0.18 + rand() * 0.25;
+      a = 0.20 + rand() * 0.26;
     } else {
       r = 18 + Math.floor(rand() * 22);
       g = 30 + Math.floor(rand() * 26);
@@ -392,25 +419,25 @@ function createRustyPlateTextures() {
       c.font = '700 66px Oswald, sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText('20 KG', 0, 0);
+      c.fillText(weightLabel, 0, 0);
       c.restore();
     });
   });
 
   const colorMap = new THREE.CanvasTexture(colC);
   colorMap.colorSpace = THREE.SRGBColorSpace;
-  colorMap.anisotropy = 8;
+  colorMap.anisotropy = 16;
 
   const bumpMap = new THREE.CanvasTexture(bumpC);
-  bumpMap.anisotropy = 8;
+  bumpMap.anisotropy = 16;
 
   const roughnessMap = new THREE.CanvasTexture(roughC);
-  roughnessMap.anisotropy = 8;
+  roughnessMap.anisotropy = 16;
 
   return { colorMap, bumpMap, roughnessMap };
 }
 
-function createVerticalRustyPlate(tex, scale = 1.0) {
+function createVerticalRustyPlate(tex, scale = 1.0, rimColor = 0x5c4132) {
   const group = new THREE.Group();
 
   const pts = [
@@ -433,12 +460,12 @@ function createVerticalRustyPlate(tex, scale = 1.0) {
 
   const bodyGeo = new THREE.LatheGeometry(pts, 72);
   const ironMat = new THREE.MeshStandardMaterial({
-    color: 0x5c4132,
+    color: rimColor,
     bumpMap: tex.bumpMap,
     bumpScale: 0.048,
     roughnessMap: tex.roughnessMap,
-    metalness: 0.7,
-    roughness: 0.76,
+    metalness: 0.72,
+    roughness: 0.74,
   });
   group.add(new THREE.Mesh(bodyGeo, ironMat));
 
@@ -660,6 +687,7 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
       uFocus: { value: 0 },
       uDepth: { value: 0 },
       uDimOthers: { value: 0 }, // dims non-selected cards during slow camera pull-in!
+      uMobileBoost: { value: 1.0 },
       uAccent: { value: new THREE.Color(accentHex) },
       uFogColor: { value: new THREE.Color(0x020409) },
       uFogDensity: { value: 0.082 },
@@ -689,6 +717,7 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
       uniform float uFocus;
       uniform float uDepth;
       uniform float uDimOthers;
+      uniform float uMobileBoost;
       uniform vec3 uAccent;
       uniform vec3 uFogColor;
       uniform float uFogDensity;
@@ -784,7 +813,7 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
         col = mix(col, abyssFog, clamp(fogFactor * 0.94, 0.0, 0.94));
 
         // Gently fade other cards into darkness during slow camera zoom-in
-        col *= (1.0 - uDimOthers * 0.72);
+        col *= (1.0 - uDimOthers * 0.72) * uMobileBoost;
 
         float alpha = mix(0.90, 0.96, isBevel * 0.5 + fresnel * 0.25);
         gl_FragColor = vec4(col, alpha);
@@ -876,19 +905,18 @@ function createUnderwaterPostMaterial(sceneTex) {
 
         col += vec3(0.28, 0.72, 0.96) * causticGlow;
 
-        // Animated fine cinema film grain
-        float grain = (rand(uv * 920.0 + fract(uTime * 11.0)) - 0.5) * 0.042;
-        col += grain;
-
         // Deeper vignette as we descend into the dark ocean abyss!
         float vigInner = mix(0.32, 0.20, uDepth);
-        float vigDark = mix(0.58, 0.34, uDepth);
+        float vigDark = mix(0.62, 0.38, uDepth);
         float vig = smoothstep(0.95, vigInner, length(center));
         col *= mix(vigDark, 1.0, vig);
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        // Ultra-fine sRGB cinema grain AFTER gamma encoding (zero coarse static noise on PC!)
+        float grain = (rand(uv * 920.0 + fract(uTime * 11.0)) - 0.5) * 0.014;
+        gl_FragColor.rgb += grain;
       }
     `,
   });
@@ -969,44 +997,42 @@ function createHangingShark() {
   const skinTex = createSharkSkinTexture();
 
   const dorsalMat = new THREE.MeshStandardMaterial({
-    color: 0x2c3f50,
-    roughness: 0.34,
+    color: 0x2d4154,
+    roughness: 0.32,
     metalness: 0.16,
   });
   const skinMat = new THREE.MeshStandardMaterial({
     map: skinTex,
-    roughness: 0.30,
+    roughness: 0.28,
     metalness: 0.14,
   });
   const bellyMat = new THREE.MeshStandardMaterial({
-    color: 0xd8e1e8,
-    roughness: 0.38,
+    color: 0xdbe4ec,
+    roughness: 0.36,
     metalness: 0.08,
   });
   const mouthInnerMat = new THREE.MeshStandardMaterial({
-    color: 0x6b141e,
-    roughness: 0.55,
+    color: 0x6e131d,
+    roughness: 0.52,
     metalness: 0.05,
   });
   const toothMat = new THREE.MeshStandardMaterial({
-    color: 0xfaf8f2,
-    roughness: 0.15,
-    metalness: 0.10,
-    emissive: 0x3b3f48,
-    emissiveIntensity: 0.45,
+    color: 0xffffff,
+    roughness: 0.14,
+    metalness: 0.08,
+    emissive: 0x4a5260,
+    emissiveIntensity: 0.5,
   });
   const eyeMat = new THREE.MeshStandardMaterial({
-    color: 0x04070c,
-    roughness: 0.06,
-    metalness: 0.5,
+    color: 0x03060a,
+    roughness: 0.05,
+    metalness: 0.55,
   });
 
-  // Helper to build sleek curved hydrofoil fins & sculpted jaw silhouettes
   const makeExtrudedOrganic = (pts, depth, bevel = 0.04, mat = dorsalMat) => {
     const sh = new THREE.Shape();
     sh.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) {
-      const prev = pts[i - 1];
       const cur = pts[i];
       if (cur.length === 4) {
         sh.quadraticCurveTo(cur[0], cur[1], cur[2], cur[3]);
@@ -1028,196 +1054,193 @@ function createHangingShark() {
   };
 
   // =========================================================================
-  // 1. ICONIC GREAT WHITE SHARK HEAD & WIDE-OPEN JAWS WITH DISTINCT WHITE TEETH
-  //    WRAPPING CLEANLY OVER THE BOTTOM RIM OF THE RUSTY 20 KG IRON PLATE!
-  //    Local y = +0.34 is the bottom edge of the plate (thickness z in [-0.14, +0.14])
+  // 1. SHARK SWALLOWING THE LOWER RIM OF THE HANGING 20 KG PLATE RIGHT IN ITS MOUTH!
+  //    - Hanging plate sits in XY plane, thickness along Z in [-0.25, +0.25]!
+  //    - Shark's UPPER JAW + DORSAL FIN sit on the -Z side (clamping over the -Z face of the plate!)
+  //    - Shark's LOWER JAW + BELLY sit on the +Z side (clamping over the +Z face of the plate!)
+  //    - From EVERY 360° angle, the thick rusty plate sits physically INSIDE the shark's wide-open
+  //      jaws with big zigzag white teeth biting BOTH faces!
   // =========================================================================
   const jawGroup = new THREE.Group();
   root.add(jawGroup);
 
-  // Sleek pointed Great White upper snout curving up over the right (+X) rim of the iron plate (thick enough in Z to wrap around plate!)
   const upperSnout = makeExtrudedOrganic(
     [
-      [0.08, -0.34],
-      [0.44, -0.24, 0.54, 0.06],
-      [0.50, 0.38, 0.22, 0.64],
-      [0.10, 0.46, 0.16, 0.14],
-      [0.18, -0.10],
+      [0.06, -0.40],
+      [0.48, -0.28, 0.62, 0.14],
+      [0.60, 0.60, 0.28, 1.02],
+      [0.20, 0.72, 0.24, 0.18],
+      [0.22, -0.14],
     ],
     0.42,
-    0.045,
+    0.055,
     dorsalMat
   );
-  upperSnout.position.set(0.28, 0.10, 0);
+  upperSnout.rotation.y = Math.PI / 2;
+  upperSnout.position.set(0, 0.30, -0.34);
   jawGroup.add(upperSnout);
 
-  // Sleek recessed lower mandible clamping over the left (-X) rim of the iron plate
   const lowerJaw = makeExtrudedOrganic(
     [
-      [-0.08, -0.34],
-      [-0.36, -0.22, -0.38, 0.06],
-      [-0.34, 0.28, -0.18, 0.44],
-      [-0.10, 0.30, -0.14, 0.04],
-      [-0.14, -0.14],
+      [-0.06, -0.40],
+      [-0.42, -0.24, -0.48, 0.14],
+      [-0.44, 0.50, -0.26, 0.80],
+      [-0.20, 0.58, -0.22, 0.12],
+      [-0.20, -0.18],
     ],
-    0.38,
-    0.04,
+    0.34,
+    0.045,
     bellyMat
   );
-  lowerJaw.position.set(-0.22, 0.02, 0);
+  lowerJaw.rotation.y = Math.PI / 2;
+  lowerJaw.position.set(0, 0.18, 0.32);
   jawGroup.add(lowerJaw);
 
-  // Deep crimson open mouth interior tucked cleanly behind the teeth (NEVER poking above the rim!)
-  const throatGeo = new THREE.SphereGeometry(0.22, 16, 12);
-  throatGeo.scale(0.95, 0.85, 0.95);
+  const throatGeo = new THREE.SphereGeometry(0.28, 16, 12);
+  throatGeo.scale(0.95, 0.82, 1.05);
   const throat = new THREE.Mesh(throatGeo, mouthInnerMat);
-  throat.position.set(0.02, -0.22, 0);
+  throat.position.set(0, -0.24, 0);
   jawGroup.add(throat);
 
-  // SHARP, CLEARLY SEPARATED WHITE TRIANGULAR SHARK TEETH WRAPPING OVER THE FRONT & BACK OF THE PLATE RIM!
-  const toothGeo = new THREE.ConeGeometry(0.044, 0.19, 4);
-  for (let i = 0; i < 4; i++) {
-    const ty = 0.36 - i * 0.145;
-    const tx = 0.16 + Math.sin(i * 0.55) * 0.03;
-    for (const sz of [-1, 1]) {
+  // BIG, BOLD, UNMISTAKABLE ZIGZAG ROWS OF WHITE TRIANGULAR SHARK TEETH BITING BOTH FACES OF THE PLATE!
+  const toothGeo = new THREE.ConeGeometry(0.068, 0.25, 4);
+  for (let i = 0; i < 5; i++) {
+    const ty = 0.84 - i * 0.20;
+    for (const sx of [-1, 1]) {
       const t = new THREE.Mesh(toothGeo, toothMat);
-      t.position.set(tx, ty, sz * 0.20); // outside plate Z (+/-0.14) so teeth visibly grip the metal rim!
-      t.rotation.z = Math.PI * 0.55;
+      t.position.set(sx * (0.235 - i * 0.01), ty, -0.25);
+      t.rotation.x = Math.PI * 0.52;
       jawGroup.add(t);
     }
   }
   for (let i = 0; i < 4; i++) {
-    const ty = 0.26 - i * 0.135;
-    const tx = -0.15 - Math.sin(i * 0.55) * 0.025;
-    for (const sz of [-1, 1]) {
+    const ty = 0.64 - i * 0.20;
+    for (const sx of [-1, 1]) {
       const t = new THREE.Mesh(toothGeo, toothMat);
-      t.position.set(tx, ty, sz * 0.185);
-      t.rotation.z = -Math.PI * 0.55;
+      t.position.set(sx * (0.215 - i * 0.01), ty, 0.24);
+      t.rotation.x = -Math.PI * 0.52;
       jawGroup.add(t);
     }
   }
 
-  // Glossy black predatory eyes clearly visible on both outer flanks of the snout
-  const eyeGeo = new THREE.SphereGeometry(0.058, 12, 10);
-  for (const sz of [-1, 1]) {
+  const eyeGeo = new THREE.SphereGeometry(0.068, 12, 10);
+  for (const sx of [-1, 1]) {
     const eye = new THREE.Mesh(eyeGeo, eyeMat);
-    eye.position.set(0.32, 0.08, sz * 0.245);
+    eye.position.set(sx * 0.26, 0.30, -0.44);
     jawGroup.add(eye);
   }
 
   // =========================================================================
-  // 2. MUSCULAR STREAMLINED SHARK BODY HANGING VERTICALLY TAIL-DOWN!
+  // 2. THICK MUSCULAR TORPEDO SHARK BODY HANGING VERTICALLY TAIL-DOWN!
   // =========================================================================
   const bodyPivot = new THREE.Group();
-  bodyPivot.position.set(0.02, -0.26, 0);
+  bodyPivot.position.set(0, -0.28, 0);
   root.add(bodyPivot);
 
-  // Smooth organic Great White torso profile (y = 0 at neck -> y = -2.42 at tail base)
   const profilePts = [
-    new THREE.Vector2(0.04, 0.06),
-    new THREE.Vector2(0.42, -0.04),
-    new THREE.Vector2(0.54, -0.36),
-    new THREE.Vector2(0.59, -0.78),
-    new THREE.Vector2(0.51, -1.26),
-    new THREE.Vector2(0.37, -1.72),
-    new THREE.Vector2(0.21, -2.14),
-    new THREE.Vector2(0.11, -2.44),
-    new THREE.Vector2(0.05, -2.52),
+    new THREE.Vector2(0.05, 0.06),
+    new THREE.Vector2(0.46, -0.04),
+    new THREE.Vector2(0.58, -0.36),
+    new THREE.Vector2(0.64, -0.82),
+    new THREE.Vector2(0.55, -1.32),
+    new THREE.Vector2(0.40, -1.80),
+    new THREE.Vector2(0.23, -2.24),
+    new THREE.Vector2(0.12, -2.56),
+    new THREE.Vector2(0.05, -2.65),
   ];
   const bodyGeo = new THREE.LatheGeometry(profilePts, 28);
-  bodyGeo.scale(1.12, 1.0, 0.84); // deeper dorsal-to-belly profile along X, sleek flanks along Z
-  bodyGeo.rotateY(Math.PI / 2); // align countershading so +X = dark dorsal back, -X = silver-white belly!
+  bodyGeo.scale(0.84, 1.0, 1.14);
   const bodyMesh = new THREE.Mesh(bodyGeo, skinMat);
   bodyPivot.add(bodyMesh);
 
-  // Iconic tall swept DORSAL FIN sticking boldly out along the shark's back (+X)!
   const dorsal = makeExtrudedOrganic(
     [
-      [0.0, 0.36],
-      [0.44, 0.12, 0.78, -0.28],
-      [0.64, -0.38, 0.42, -0.24],
-      [0.14, -0.14, 0.0, -0.44],
+      [0.0, 0.42],
+      [0.52, 0.14, 0.92, -0.34],
+      [0.74, -0.46, 0.46, -0.28],
+      [0.16, -0.16, 0.0, -0.48],
     ],
-    0.048,
-    0.022,
+    0.058,
+    0.025,
     dorsalMat
   );
-  dorsal.position.set(0.74, -0.82, 0);
+  dorsal.rotation.y = Math.PI / 2;
+  dorsal.position.set(0, -0.88, -0.84);
   bodyPivot.add(dorsal);
 
-  // Secondary small dorsal fin near tail
   const dorsal2 = makeExtrudedOrganic(
     [
-      [0.0, 0.12],
-      [0.26, -0.12],
-      [0.14, -0.16],
-      [0.0, -0.16],
+      [0.0, 0.14],
+      [0.30, -0.14],
+      [0.16, -0.18],
+      [0.0, -0.18],
     ],
-    0.026,
-    0.012,
+    0.03,
+    0.014,
     dorsalMat
   );
-  dorsal2.position.set(0.26, -1.96, 0);
+  dorsal2.rotation.y = Math.PI / 2;
+  dorsal2.position.set(0, -2.06, -0.30);
   bodyPivot.add(dorsal2);
 
-  // Wide swept hydrofoil PECTORAL FINS flaring out left & right (+Z / -Z)
-  for (const sz of [-1, 1]) {
+  for (const sx of [-1, 1]) {
     const pec = makeExtrudedOrganic(
       [
-        [0.0, 0.24],
-        [0.52, -0.05, 1.06, -0.52],
-        [0.84, -0.66, 0.38, -0.34],
-        [0.08, -0.22, 0.0, -0.30],
+        [0.0, 0.26],
+        [0.52, -0.06, 1.12, -0.64],
+        [0.86, -0.78, 0.38, -0.40],
+        [0.08, -0.24, 0.0, -0.32],
       ],
-      0.042,
+      0.046,
       0.02,
       dorsalMat
     );
-    pec.rotation.y = sz > 0 ? -Math.PI * 0.44 : Math.PI * 0.44;
-    pec.rotation.x = sz * 0.24;
-    pec.position.set(-0.14, -0.66, sz * 0.64);
+    // Sweep smoothly backward & down along flanks (+Z belly side) matching Mark's red sketch!
+    pec.rotation.y = sx > 0 ? -Math.PI * 0.34 : Math.PI + Math.PI * 0.34;
+    pec.rotation.x = 0.14;
+    pec.position.set(sx * 0.48, -0.92, 0.34);
     bodyPivot.add(pec);
   }
 
-  // Pelvic fins lower down on belly sides
-  for (const sz of [-1, 1]) {
+  for (const sx of [-1, 1]) {
     const pel = makeExtrudedOrganic(
       [
         [0.0, 0.12],
-        [0.36, -0.20],
-        [0.20, -0.24],
+        [0.36, -0.22],
+        [0.18, -0.26],
         [0.0, -0.14],
       ],
-      0.028,
+      0.03,
       0.014,
       dorsalMat
     );
-    pel.rotation.y = sz > 0 ? -Math.PI * 0.42 : Math.PI * 0.42;
-    pel.position.set(-0.16, -1.58, sz * 0.32);
+    pel.rotation.y = sx > 0 ? -Math.PI * 0.36 : Math.PI + Math.PI * 0.36;
+    pel.position.set(sx * 0.26, -1.72, 0.18);
     bodyPivot.add(pel);
   }
 
   // =========================================================================
-  // 3. HUGE SWEEPING CRESCENT CAUDAL (TAIL) FIN HANGING DOWNWARD!
+  // 3. HUGE SWEEPING CRESCENT CAUDAL (TAIL) FIN IN YZ PLANE HANGING DOWNWARD!
   // =========================================================================
   const tailPivot = new THREE.Group();
-  tailPivot.position.set(0, -2.42, 0);
+  tailPivot.position.set(0, -2.52, 0);
   bodyPivot.add(tailPivot);
 
   const tailFin = makeExtrudedOrganic(
     [
-      [0.08, 0.18],
-      [0.42, -0.22, 0.88, -0.96], // long swept dorsal tail lobe pointing down
-      [0.64, -0.92, 0.30, -0.52],
-      [0.08, -0.36, -0.16, -0.56], // sharp crescent fork
-      [-0.48, -0.78, -0.66, -0.66], // lower ventral tail lobe
-      [-0.44, -0.26, -0.10, 0.14],
+      [0.08, 0.20],
+      [0.48, -0.26, 0.98, -1.04],
+      [0.72, -1.00, 0.34, -0.56],
+      [0.08, -0.38, -0.18, -0.60],
+      [-0.54, -0.86, -0.74, -0.72],
+      [-0.48, -0.28, -0.10, 0.16],
     ],
-    0.046,
-    0.022,
+    0.052,
+    0.024,
     dorsalMat
   );
-  tailFin.position.set(0.06, -0.46, 0);
+  tailFin.rotation.y = Math.PI / 2;
+  tailFin.position.set(0, -0.50, -0.06);
   tailPivot.add(tailFin);
 
   root.userData = { bodyPivot, tailPivot };
@@ -1288,7 +1311,7 @@ export class ChainHub3D {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = this.isMobile ? 1.34 : 1.12;
 
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
@@ -1329,8 +1352,8 @@ export class ChainHub3D {
     room.dispose();
     pmrem.dispose();
 
-    this.camera = new THREE.PerspectiveCamera(w < 768 ? 52 : w < 860 ? 50 : 40, w / h, 0.1, 90);
-    this.camera.position.set(0, 4.4, w < 768 ? 13.6 : 10.6);
+    this.camera = new THREE.PerspectiveCamera(w < 768 ? 50 : w < 860 ? 50 : 40, w / h, 0.1, 90);
+    this.camera.position.set(0, 4.4, w < 768 ? 11.9 : 10.6);
 
     // Deep atmospheric underwater lights (gets moodier as we go deeper!)
     this.hemiLight = new THREE.HemisphereLight(0x3696bd, 0x12060d, 0.62);
@@ -1457,16 +1480,16 @@ export class ChainHub3D {
     this.topPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, false));
     this.sculptureGroup.add(this.topPlatePivot);
 
-    // 2. BOTTOM HANGING VERTICAL RUSTY 20 KG PLATE + SHARK CLAMPED ONTO IT BY ITS TEETH (TAIL-DOWN!)
+    // 2. BOTTOM HANGING VERTICAL RUSTY 20 KG PLATE + SHARK SWALLOWING ITS LOWER RIM IN ITS JAWS!
     this.bottomPlatePivot = new THREE.Group();
     this.bottomPlatePivot.position.set(0, -11.95, -0.35);
     this.bottomPlatePivot.add(createVerticalRustyPlate(rustyTex, 0.96));
     this.bottomPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, true));
 
-    // Attach 3D sculpted Shark in full side-profile (XY plane facing bottom camera!) biting right onto the lower rim of the 20 KG plate!
+    // Shark jaws open strictly along Z (the exact plate thickness!) -> plate sits INSIDE its mouth from every angle!
     this.sharkGroup = createHangingShark();
-    this.sharkGroup.position.set(0, -1.80, 0);
-    this.sharkGroup.rotation.y = 0.22;
+    this.sharkGroup.position.set(0, -2.04, 0);
+    this.sharkGroup.rotation.y = 0;
     this.bottomPlatePivot.add(this.sharkGroup);
     this.sculptureGroup.add(this.bottomPlatePivot);
 
@@ -1585,7 +1608,7 @@ export class ChainHub3D {
       `,
     });
 
-    const seabedY = -18.85;
+    const seabedY = -19.25;
     const seabedGroup = new THREE.Group();
     seabedGroup.position.set(0, seabedY, -0.35);
     this.sculptureGroup.add(seabedGroup);
@@ -1594,7 +1617,7 @@ export class ChainHub3D {
     seabedGroup.add(seabed);
 
     // 4B. THOUSANDS OF 3D GLEAMING GOLD COINS PILED ACROSS THE SEABED (1 single GPU InstancedMesh!)
-    const coinCount = this.isMobile ? 700 : 1850;
+    const coinCount = this.isMobile ? 720 : 1850;
     const coinRand = mulberry32(77720);
     const coinGeo = new THREE.CylinderGeometry(0.125, 0.125, 0.028, 12);
     const coinMat = new THREE.MeshStandardMaterial({
@@ -1609,7 +1632,7 @@ export class ChainHub3D {
     const tmpCol = new THREE.Color();
 
     for (let i = 0; i < coinCount; i++) {
-      const r = Math.pow(coinRand(), 0.72) * 8.2;
+      const r = Math.pow(coinRand(), 0.72) * 8.4;
       const ang = coinRand() * Math.PI * 2;
       const cx = Math.cos(ang) * r;
       const cz = Math.sin(ang) * r;
@@ -1633,26 +1656,41 @@ export class ChainHub3D {
     if (coinsMesh.instanceColor) coinsMesh.instanceColor.needsUpdate = true;
     seabedGroup.add(coinsMesh);
 
-    // 4C. HALF-BURIED RUSTY 20 KG IRON PLATES FLANKING THE GOLD COINS (LEAVING SHARK TAIL 100% UNOBSTRUCTED!)
+    // 4C. VARIED GYM PLATES (25 KG, 20 KG, 15 KG, 10 KG, 5 KG) IN DIFFERENT NATURAL POSES ON THE COINS!
+    const tex25 = createRustyPlateTextures('25 KG', 'heavyRust', 55101);
+    const tex15 = createRustyPlateTextures('15 KG', 'darkIron', 66202);
+    const tex10 = createRustyPlateTextures('10 KG', 'bronze', 77303);
+    const tex05 = createRustyPlateTextures('5 KG', 'darkIron', 88404);
+
     const sunkenPlates = [
-      { x: -3.2, z: 1.4, rx: 1.24, ry: 0.52, rz: 0.22, s: 0.78 },
-      { x: 3.6, z: 1.2, rx: 1.32, ry: -0.62, rz: -0.24, s: 0.82 },
-      { x: -2.2, z: -2.8, rx: 1.05, ry: 1.15, rz: 0.30, s: 0.76 },
-      { x: 2.5, z: -2.9, rx: 1.38, ry: 0.28, rz: -0.18, s: 0.74 },
-      { x: -4.4, z: -1.1, rx: 1.28, ry: -1.0, rz: 0.16, s: 0.72 },
+      { tex: tex25, rim: 0x6b321b, x: -3.6, z: 1.3, yOff: 0.24, rx: 0.34, ry: 0.65, rz: 0.28, s: 0.94 },
+      { tex: tex15, rim: 0x383e47, x: -2.0, z: 2.9, yOff: 0.08, rx: 1.48, ry: 0.22, rz: -0.18, s: 0.72 },
+      { tex: rustyTex, rim: 0x5c4132, x: 3.4, z: 1.6, yOff: 0.12, rx: 1.52, ry: -0.40, rz: 0.12, s: 0.82 },
+      { tex: tex10, rim: 0x3b4d3f, x: 1.4, z: 3.4, yOff: 0.14, rx: 1.36, ry: -0.78, rz: -0.26, s: 0.56 },
+      { tex: tex15, rim: 0x383e47, x: -2.4, z: -3.1, yOff: 0.18, rx: -0.45, ry: 0.95, rz: 0.22, s: 0.76 },
+      { tex: tex25, rim: 0x6b321b, x: 2.8, z: -2.7, yOff: 0.16, rx: 0.52, ry: -0.58, rz: -0.30, s: 0.88 },
+      { tex: tex05, rim: 0x444b55, x: -0.6, z: 3.8, yOff: 0.07, rx: 1.44, ry: 0.80, rz: 0.16, s: 0.46 },
     ];
     sunkenPlates.forEach((sp) => {
-      const p = createVerticalRustyPlate(rustyTex, sp.s);
-      const py = evalSeabedHeight(sp.x, sp.z) + 0.06;
+      const p = createVerticalRustyPlate(sp.tex, sp.s, sp.rim);
+      const py = evalSeabedHeight(sp.x, sp.z) + sp.yOff;
       p.position.set(sp.x, py, sp.z);
       p.rotation.set(sp.rx, sp.ry, sp.rz);
       seabedGroup.add(p);
     });
 
-    // 4D. REALISTIC HEAVY LOOSE RUSTY CHAINS LYING FLAT & LINKED ACROSS THE GOLD COINS!
+    // 4D. 7 HEAVY LOOSE RUSTY CHAINS SNAKING ACROSS THE GOLD COINS & DRAPED OVER THE FALLEN PLATES!
     const looseLinksPerStrand = this.isMobile ? 16 : 24;
-    const strandCount = 3;
-    const looseChainsMesh = new THREE.InstancedMesh(linkGeo, chainMat, looseLinksPerStrand * strandCount);
+    const strandConfigs = [
+      { ang: 0.55, r0: 1.1, r1: 6.4, amp: 0.45, freq: 1.9, twist: 0.5 },
+      { ang: 1.45, r0: 1.3, r1: 6.8, amp: 0.38, freq: 2.1, twist: -0.4 },
+      { ang: 2.35, r0: 1.0, r1: 6.2, amp: 0.50, freq: 1.6, twist: 0.6 },
+      { ang: 3.30, r0: 1.4, r1: 6.5, amp: 0.42, freq: 2.0, twist: -0.5 },
+      { ang: 4.25, r0: 1.1, r1: 6.6, amp: 0.48, freq: 1.8, twist: 0.4 },
+      { ang: 5.15, r0: 1.2, r1: 6.1, amp: 0.36, freq: 2.2, twist: -0.6 },
+      { ang: 6.00, r0: 0.9, r1: 5.8, amp: 0.55, freq: 1.7, twist: 0.35 },
+    ];
+    const looseChainsMesh = new THREE.InstancedMesh(linkGeo, chainMat, looseLinksPerStrand * strandConfigs.length);
     const lDummy = new THREE.Object3D();
     const lP0 = new THREE.Vector3();
     const lP1 = new THREE.Vector3();
@@ -1662,32 +1700,31 @@ export class ChainHub3D {
     const lUp = new THREE.Vector3(0, 1, 0);
     let lIdx = 0;
 
-    const evalLooseStrand = (s, u, out) => {
-      const baseAngle = s * ((Math.PI * 2) / strandCount) + 0.65;
-      const rad = 1.4 + u * 5.2;
-      const theta = baseAngle + Math.sin(u * Math.PI * 1.8 + s) * 0.42 + u * 0.55;
+    const evalLooseStrand = (cfg, u, out) => {
+      const rad = cfg.r0 + u * (cfg.r1 - cfg.r0);
+      const theta = cfg.ang + Math.sin(u * Math.PI * cfg.freq) * cfg.amp + u * cfg.twist;
       const lx = Math.cos(theta) * rad;
       const lz = Math.sin(theta) * rad;
-      const ly = evalSeabedHeight(lx, lz) + 0.12;
+      const ly = evalSeabedHeight(lx, lz) + 0.13;
       out.set(lx, ly, lz);
     };
 
-    for (let s = 0; s < strandCount; s++) {
+    strandConfigs.forEach((cfg) => {
       for (let i = 0; i < looseLinksPerStrand; i++) {
         const u = i / (looseLinksPerStrand - 1);
         const uNext = Math.min(1, u + 0.025);
-        evalLooseStrand(s, u, lP0);
-        evalLooseStrand(s, uNext, lP1);
+        evalLooseStrand(cfg, u, lP0);
+        evalLooseStrand(cfg, uNext, lP1);
         lDir.subVectors(lP1, lP0).normalize();
         lDummy.position.copy(lP0);
         lQ.setFromUnitVectors(lUp, lDir);
         lTwist.setFromAxisAngle(lUp, i % 2 === 0 ? 0.18 : Math.PI / 2 + 0.18);
         lDummy.quaternion.copy(lQ).multiply(lTwist);
-        lDummy.scale.setScalar(0.95);
+        lDummy.scale.setScalar(0.98);
         lDummy.updateMatrix();
         looseChainsMesh.setMatrixAt(lIdx++, lDummy.matrix);
       }
-    }
+    });
     looseChainsMesh.instanceMatrix.needsUpdate = true;
     seabedGroup.add(looseChainsMesh);
   }
@@ -2151,8 +2188,9 @@ export class ChainHub3D {
     this.sceneRT.setSize(rtW, rtH);
 
     this.camera.aspect = w / h;
-    this.camera.fov = w < 768 ? 52 : w < 860 ? 50 : 40;
+    this.camera.fov = w < 768 ? 50 : w < 860 ? 50 : 40;
     this.camera.updateProjectionMatrix();
+    this.renderer.toneMappingExposure = this.isMobile ? 1.34 : 1.12;
 
     this.cardMeshes.forEach((m) => {
       m.material.uniforms.uResolution.value.set(rtW, rtH);
@@ -2177,17 +2215,19 @@ export class ChainHub3D {
     this.topPlatePivot.rotation.z = Math.cos(t * 0.62) * 0.06;
 
     this.bottomPlatePivot.position.y = -11.95 + Math.cos(t * 0.75) * 0.14;
-    this.bottomPlatePivot.rotation.y = 0.42 - Math.sin(t * 0.34) * 0.20 - this.pointerNorm.x * 0.1;
-    this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.06;
+    // Exact edge-on / 3/4 side-profile angle (~2.19 rad = camAngle + 90°) so plate sits INSIDE the shark's open mouth
+    // with dorsal fin on the left, teeth clamping BOTH faces of the plate, and crescent tail clearly silhouetted!
+    this.bottomPlatePivot.rotation.y = 2.18 - Math.sin(t * 0.34) * 0.16 - this.pointerNorm.x * 0.1;
+    this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.05;
 
     // Live underwater thrashing/swaying of the hanging shark clamped onto the bottom plate!
     if (this.sharkGroup?.userData) {
       const { bodyPivot, tailPivot } = this.sharkGroup.userData;
-      this.sharkGroup.rotation.z = Math.sin(t * 1.35) * 0.06;
-      bodyPivot.rotation.z = Math.sin(t * 1.65 - 0.5) * 0.10;
-      bodyPivot.rotation.y = Math.cos(t * 1.15) * 0.08;
-      tailPivot.rotation.y = Math.sin(t * 2.4 - 1.2) * 0.32;
-      tailPivot.rotation.z = Math.sin(t * 1.9 - 0.8) * 0.12;
+      this.sharkGroup.rotation.x = Math.sin(t * 1.35) * 0.05;
+      bodyPivot.rotation.x = Math.sin(t * 1.65 - 0.5) * 0.09;
+      bodyPivot.rotation.z = Math.cos(t * 1.15) * 0.06;
+      tailPivot.rotation.z = Math.sin(t * 2.4 - 1.2) * 0.30;
+      tailPivot.rotation.x = Math.sin(t * 1.9 - 0.8) * 0.10;
     }
 
     // 2. Live chaotic intertwined swaying chains connecting both rusty plates!
@@ -2199,17 +2239,17 @@ export class ChainHub3D {
     const abyssExtra = Math.max(0, (depth - 0.86) / 0.14); // 0 -> 1 over the final shark & treasure seabed dive!
 
     const targetHelixAngle = cardFloat * 1.08 + abyssExtra * 0.42;
-    const targetFocusY = 3.6 - cardFloat * 2.35 - abyssExtra * 3.85;
+    const targetFocusY = 3.6 - cardFloat * 2.35 - abyssExtra * 4.25;
 
     if (!this.isDragging || this.isMobile) {
       this.targetDragYaw = this.isMobile ? 0 : THREE.MathUtils.damp(this.targetDragYaw, 0, 2.0, dt);
     }
     this.dragYaw = this.isMobile ? 0 : THREE.MathUtils.damp(this.dragYaw, this.targetDragYaw, 6.0, dt);
 
-    // On mobile: locked cleanly on-rail right in front of each glass card (zero sideways offset/clipping!)
+    // On mobile: closer & bolder (11.8) locked cleanly on-rail right in front of each glass card!
     const camAngle = targetHelixAngle + this.dragYaw + (this.isMobile ? 0 : this.pointerNorm.x * 0.14);
-    const baseOrbitDist = window.innerWidth < 768 ? 13.6 : window.innerWidth < 860 ? 11.8 : 10.6;
-    const orbitDist = baseOrbitDist + abyssExtra * 0.55;
+    const baseOrbitDist = window.innerWidth < 768 ? 11.8 : window.innerWidth < 860 ? 11.6 : 10.6;
+    const orbitDist = baseOrbitDist + abyssExtra * 0.75;
 
     const baseCamPos = new THREE.Vector3(
       Math.sin(camAngle) * orbitDist,
@@ -2306,6 +2346,7 @@ export class ChainHub3D {
       u.uFocus.value = focusFactor;
       u.uDepth.value = depth;
       u.uDimOthers.value = isEntering ? 0.0 : this.enterLerp;
+      u.uMobileBoost.value = this.isMobile ? 1.28 : 1.0;
       u.uResolution.value.set(rtW, rtH);
     });
 
