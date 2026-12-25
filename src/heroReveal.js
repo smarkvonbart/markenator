@@ -346,6 +346,7 @@ export class LandoHeroGL {
     this.zigzagCooldownUntil = 0;
     this.zigzagLastX = null;
     this.zigzagLastY = null;
+    this.idlePaused = Boolean(options.startIdlePaused);
 
     // Exact normalized waypoints traced directly from Mark's blue sketch (cap -> glasses -> buff -> chest -> right hand)
     this.zigzagWaypoints = [
@@ -629,6 +630,10 @@ export class LandoHeroGL {
     this.wireImg.src = this.wireSrc;
   }
 
+  setIdlePaused(paused) {
+    this.idlePaused = Boolean(paused);
+  }
+
   resetIdleTimer() {
     const now = performance.now();
     this.lastUserInteraction = now - (this.idleDelayMs - 950);
@@ -636,6 +641,7 @@ export class LandoHeroGL {
     this.zigzagCooldownUntil = now + 950;
     this.zigzagLastX = null;
     this.zigzagLastY = null;
+    this.idlePaused = Boolean(options.startIdlePaused);
   }
 
   resize() {
@@ -816,7 +822,7 @@ export class LandoHeroGL {
     }
 
     // Idle automatic ZIGZAG droplet running smoothly top -> bottom
-    const isIdle = now - this.lastUserInteraction > this.idleDelayMs;
+    const isIdle = !this.idlePaused && now - this.lastUserInteraction > this.idleDelayMs;
     if (isIdle && this.scrollProgress < 0.12) {
       if (!this.zigzagActive && now > this.zigzagCooldownUntil) {
         this.zigzagActive = true;
