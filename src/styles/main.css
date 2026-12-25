@@ -159,7 +159,7 @@ textarea:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 24px;
-  transform: scale(0.86);
+  transform: scale(0.54);
   transform-origin: center center;
   will-change: transform, opacity, filter;
 }
@@ -227,12 +227,31 @@ textarea:focus-visible {
 }
 
 .preloader-brand__fill {
-  color: var(--white);
-  text-shadow:
-    0 0 28px rgba(104, 198, 255, 0.34),
-    0 0 60px rgba(104, 198, 255, 0.14);
+  color: transparent;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(182, 234, 255, 0.94) 24%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(148, 220, 255, 0.92) 76%,
+    rgba(255, 255, 255, 0.98) 100%
+  );
+  background-size: 100% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 26px rgba(104, 198, 255, 0.42)) drop-shadow(0 4px 28px rgba(3, 12, 24, 0.65));
   clip-path: inset(0 calc(100% - var(--load-pct, 0%)) 0 0);
-  will-change: clip-path;
+  animation: waterfallTextShimmer 2.2s linear infinite;
+  will-change: clip-path, background-position;
+}
+
+@keyframes waterfallTextShimmer {
+  0% {
+    background-position: 50% 0%;
+  }
+  100% {
+    background-position: 50% 220%;
+  }
 }
 
 .preloader-brand__beam {

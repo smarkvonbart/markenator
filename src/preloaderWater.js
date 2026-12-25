@@ -1,10 +1,16 @@
 /**
- * PreloaderWaterGL — Fullscreen WebGL Water Surface Break-Through Transition
+ * PreloaderWaterGL — Vertical Falling Waterfall Curtain + Strong Camera Push-In
+ *                    + Physical Camera Penetration Through the Water Sheet!
  *
- * Renders an opaque obsidian void during loading (0 -> 0.68), then zooms a
- * living rippling translucent water surface toward the camera (0.68 -> 1.0 + dive)
- * revealing Mark's interactive Hero shimmering underneath, before the camera
- * breaks cleanly through the water meniscus with caustic rings & spray!
+ * 1. Water flows strictly straight DOWNWARD (silky vertical streams, rivulets,
+ *    glistening droplets & fine caustic threads — true architectural waterfall).
+ * 2. Camera zooms DRAMATICALLY closer to the falling water sheet (zoom 2.4 -> 0.18),
+ *    so streams grow thick, tactile & hyper-close right in front of the lens.
+ * 3. As the camera approaches right up against the waterfall, the falling water
+ *    turns crystal-translucent so Mark's interactive Hero shimmers behind it.
+ * 4. On 100%, the camera visibly pierces straight THROUGH the falling water sheet:
+ *    wet refractive liquid rim, trailing vertical water streaks sliding down the
+ *    camera lens, and radial spray clearing cleanly into Mark's Hero!
  */
 
 const VERT = `
@@ -22,8 +28,8 @@ const FRAG = `
   varying vec2 v_uv;
   uniform vec2 u_res;
   uniform float u_time;
-  uniform float u_load;   // 0.0 -> 1.0 uniform loading progress
-  uniform float u_dive;   // 0.0 -> 1.0 camera approaching & breaking through water layer
+  uniform float u_load;   // 0.0 -> 1.0 uniform smooth loading progress
+  uniform float u_dive;   // 0.0 -> 1.0 camera pushing right up to & through the waterfall
 
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -40,24 +46,32 @@ const FRAG = `
     );
   }
 
-  float fbm(vec2 p) {
+  float fbm3(vec2 p) {
     float v = 0.0;
-    float a = 0.52;
-    mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-    for (int i = 0; i < 4; i++) {
+    float a = 0.54;
+    for (int i = 0; i < 3; i++) {
       v += a * noise(p);
-      p = rot * p * 2.02 + vec2(9.2, 4.7);
-      a *= 0.5;
+      p = p * vec2(1.95, 2.05) + vec2(7.3, 11.1);
+      a *= 0.48;
     }
     return v;
   }
 
-  // Animated organic ocean surface heightfield (layered wave octaves)
-  float waterHeight(vec2 p, float t) {
-    float w1 = fbm(p * 1.45 + vec2(t * 0.28, -t * 0.22));
-    float w2 = fbm(p * 3.10 + vec2(-t * 0.42, t * 0.34) + w1 * 1.35);
-    float swell = sin(p.x * 2.4 + t * 0.9) * cos(p.y * 2.1 - t * 0.75) * 0.12;
-    return w1 * 0.55 + w2 * 0.45 + swell;
+  // Strictly vertical downward-flowing waterfall heightfield (y + t*speed => moves TOP -> BOTTOM!)
+  float waterfallField(vec2 p, float t, float closeDetail) {
+    // Gentle liquid sway in X while strictly falling straight DOWN
+    float sway = (noise(vec2(p.x * 2.2, p.y * 0.8 + t * 0.85)) - 0.5) * 0.09;
+    float x = p.x + sway;
+
+    // Layer 1: Broad glossy falling curtain sheets
+    float sheet1 = fbm3(vec2(x * 4.2, p.y * 0.52 + t * 1.15));
+    // Layer 2: Crisp vertical rivulets & fast falling ribbons
+    float streams = fbm3(vec2(x * 11.5, p.y * 0.95 + t * 2.25) + vec2(sheet1 * 0.35, 0.0));
+    // Layer 3: Hyper-fine close-up sparkling vertical water threads (revealed as camera gets right up to the water!)
+    float threads = noise(vec2(x * 28.0, p.y * 1.9 + t * 3.55));
+    float sparkle = pow(noise(vec2(x * 42.0, p.y * 4.8 + t * 4.6)), 3.2);
+
+    return sheet1 * 0.42 + streams * 0.40 + threads * (0.14 + closeDetail * 0.14) + sparkle * (0.08 + closeDetail * 0.18);
   }
 
   void main() {
@@ -65,88 +79,100 @@ const FRAG = `
     vec2 centered = (v_uv - 0.5) * vec2(aspect, 1.0);
     float dist = length(centered);
 
-    // Continuous camera zoom toward the water surface from start -> break-through!
-    float zoomScale = mix(1.55, 0.42, u_load * 0.42 + u_dive * 0.58);
-    vec2 wp = centered * zoomScale * 2.6;
+    // STRONG, CONTINUOUS CAMERA ZOOM toward the vertical waterfall wall!
+    // Starts far back (2.55) -> approaches right up against the falling water (0.62) -> punches right through (0.18)!
+    float approachZoom = mix(2.55, 0.62, pow(u_load, 1.12));
+    float finalZoom = mix(approachZoom, 0.18, pow(u_dive, 0.88));
+    vec2 wp = centered * finalZoom;
 
-    // Surface normal via finite differences for crisp specular glints & realistic water depth
-    float eps = 0.032;
-    float hC = waterHeight(wp, u_time);
-    float hX = waterHeight(wp + vec2(eps, 0.0), u_time);
-    float hY = waterHeight(wp + vec2(0.0, eps), u_time);
-    vec3 N = normalize(vec3((hC - hX) * 5.2, (hC - hY) * 5.2, 1.0));
+    float closeDetail = smoothstep(0.35, 1.0, u_load) * 0.65 + u_dive * 0.35;
 
-    // Dual underwater/surface lighting on wave crests
-    vec3 L1 = normalize(vec3(0.35, 0.65, 0.85));
-    vec3 L2 = normalize(vec3(-0.55, -0.35, 0.75));
-    vec3 V = normalize(vec3(-centered * 0.35, 1.0));
+    // Surface normal of the vertical waterfall for wet specular reflections & caustic streaks
+    float epsX = 0.016;
+    float epsY = 0.032;
+    float hC = waterfallField(wp, u_time, closeDetail);
+    float hX = waterfallField(wp + vec2(epsX, 0.0), u_time, closeDetail);
+    float hY = waterfallField(wp + vec2(0.0, epsY), u_time, closeDetail);
+    vec3 N = normalize(vec3((hC - hX) * 7.8, (hC - hY) * 3.8, 1.0));
 
-    float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0), 42.0);
-    float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 22.0);
-    float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.6);
+    // Rim lighting catching the curved vertical falling streams
+    vec3 L1 = normalize(vec3(0.28, 0.72, 0.85));
+    vec3 L2 = normalize(vec3(-0.55, 0.35, 0.78));
+    vec3 V = normalize(vec3(-centered * 0.42, 1.0));
 
-    // Caustic bright web along wave ridges
-    float caustic = smoothstep(0.56, 0.84, hC) * 0.7 + pow(max(0.0, 1.0 - abs(hC - 0.54) * 7.5), 2.5);
+    float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0), 36.0);
+    float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 18.0);
+    float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.2);
 
-    // Phase visibility:
-    // 0.00 -> 0.58: deep obsidian void, water barely hints at depth
-    // 0.58 -> 1.00: water layer clearly emerges as camera approaches it!
-    // dive 0.00 -> 0.48: translucent rippling water over Mark's Hero (visible underneath!)
-    // dive 0.42 -> 1.00: camera breaks THROUGH the water membrane!
-    float waterReveal = smoothstep(0.52, 0.96, u_load);
-    float divePhase = smoothstep(0.0, 0.42, u_dive);
-    float breakPhase = smoothstep(0.34, 1.0, u_dive);
+    // Glistening vertical stream highlights (bright silky ribbons flowing straight down)
+    float verticalRibbon = smoothstep(0.46, 0.80, hC);
+    float brightStreak = pow(smoothstep(0.56, 0.90, hC), 1.75);
+    float fineDroplets = pow(noise(vec2(wp.x * 36.0, wp.y * 5.2 + u_time * 4.4)), 4.0);
 
-    // Base obsidian color -> deep translucent Atlantic ocean water
-    vec3 voidCol = vec3(0.016, 0.027, 0.051); // #04070d
-    vec3 deepWater = vec3(0.022, 0.078, 0.135);
-    vec3 shallowTeal = vec3(0.11, 0.38, 0.58);
+    // Deep obsidian cavern -> vivid shimmering vertical waterfall curtain!
+    float waterPresence = smoothstep(0.05, 0.72, u_load);
+    float closePhase = smoothstep(0.0, 0.44, u_dive);
+    float breakPhase = smoothstep(0.40, 1.0, u_dive);
 
-    vec3 waterCol = mix(deepWater, shallowTeal, clamp(hC * 0.85 + fresnel * 0.55, 0.0, 1.0));
-    waterCol += vec3(0.42, 0.82, 1.0) * caustic * (0.28 + divePhase * 0.38);
-    waterCol += vec3(0.86, 0.96, 1.0) * spec1 * (0.65 + divePhase * 0.45);
-    waterCol += vec3(0.28, 0.72, 0.98) * spec2 * 0.35;
+    vec3 darkAbyss = vec3(0.015, 0.026, 0.048); // #04070d
+    vec3 wetDeep = vec3(0.025, 0.095, 0.165);
+    vec3 wetCyan = vec3(0.14, 0.48, 0.74);
 
-    // Concentric surface impact ripple as the camera touches & penetrates the water plane
-    float touchP = smoothstep(0.08, 0.95, u_dive);
-    float rippleWave = sin(dist * 24.0 - touchP * 18.0 + hC * 4.5);
-    float rippleRing = exp(-pow((dist - touchP * 0.95) * 4.2, 2.0));
-    waterCol += vec3(0.55, 0.88, 1.0) * max(0.0, rippleWave) * rippleRing * 0.42 * divePhase;
+    vec3 waterfallCol = mix(wetDeep, wetCyan, clamp(verticalRibbon * 0.85 + fresnel * 0.48, 0.0, 1.0));
+    waterfallCol += vec3(0.54, 0.88, 1.0) * brightStreak * (0.62 + closeDetail * 0.55);
+    waterfallCol += vec3(0.92, 0.98, 1.0) * spec1 * (0.85 + closePhase * 0.65);
+    waterfallCol += vec3(0.36, 0.78, 1.0) * spec2 * 0.44;
+    waterfallCol += vec3(0.84, 0.96, 1.0) * fineDroplets * (0.35 + closePhase * 0.75);
 
-    // Mix void -> shimmering ocean layer
-    vec3 col = mix(voidCol, waterCol, waterReveal * 0.82 + divePhase * 0.18);
+    // Subtle darker architectural side framing so center streams gleam richly
+    float sideVignette = smoothstep(aspect * 0.92, 0.16, abs(centered.x));
+    waterfallCol *= mix(0.68, 1.12, sideVignette);
 
-    // Organic wavy meniscus portal opening as camera passes THROUGH the water!
-    float waveDistort = (hC - 0.5) * 0.24 + sin(atan(centered.y, centered.x) * 6.0 + u_time * 3.0) * 0.025;
-    float breakRadius = breakPhase * (aspect * 0.95 + 0.55);
-    float dFromEdge = (dist + waveDistort) - breakRadius;
+    vec3 col = mix(darkAbyss, waterfallCol, 0.34 + waterPresence * 0.66);
 
-    // Luminous white-cyan refracted water rim right on the breaking surface edge!
-    float meniscusRim = exp(-pow(dFromEdge * 12.5, 2.0)) * smoothstep(0.02, 0.16, breakPhase) * (1.0 - smoothstep(0.82, 1.0, breakPhase));
-    float innerMist = exp(-pow((dFromEdge + 0.08) * 6.0, 2.0)) * smoothstep(0.05, 0.25, breakPhase) * (1.0 - smoothstep(0.75, 1.0, breakPhase));
+    // =========================================================================
+    // PHYSICAL CAMERA PASS-THROUGH THE WATERFALL CURTAIN (u_dive: 0.40 -> 1.0)!
+    // =========================================================================
+    float verticalBreakWobble = (hC - 0.5) * 0.28 + (noise(vec2(centered.x * 18.0, centered.y * 2.4 + u_time * 4.2)) - 0.5) * 0.12;
+    float shapedDist = length(centered * vec2(1.02, 0.88));
+    // Exact corner-calibrated radius so the wet opening visibly sweeps across the WHOLE screen from 0.40 -> 0.96!
+    float screenCornerR = length(vec2(aspect * 0.5, 0.5));
+    float breachRadius = pow(breakPhase, 1.22) * (screenCornerR * 1.28);
+    float dFromCurtain = (shapedDist + verticalBreakWobble) - breachRadius;
 
-    col += vec3(0.76, 0.95, 1.0) * meniscusRim * 1.15;
-    col += vec3(0.28, 0.76, 1.0) * innerMist * 0.45;
+    // Thick luminous wet refracted water-wall right where the camera slices through the falling sheet!
+    float wetWallRim = exp(-pow(dFromCurtain * 9.5, 2.0)) * smoothstep(0.01, 0.12, breakPhase) * (1.0 - smoothstep(0.84, 1.0, breakPhase));
+    float mistGlow = exp(-pow((dFromCurtain + 0.09) * 4.2, 2.0)) * smoothstep(0.03, 0.22, breakPhase) * (1.0 - smoothstep(0.78, 1.0, breakPhase));
 
-    // Fine water droplets / spray glinting around the breaking rim
-    float sprayNoise = pow(noise(centered * 34.0 / max(0.35, 1.0 - breakPhase * 0.55) + vec2(0.0, u_time * 2.5)), 7.0);
-    col += vec3(0.88, 0.97, 1.0) * sprayNoise * (meniscusRim + innerMist) * 2.6;
+    // Close-up wet lens streaks sliding DOWN the glass right as camera emerges behind the waterfall!
+    float lensStreakField = noise(vec2(v_uv.x * 36.0, v_uv.y * 3.0 + u_time * 4.4));
+    float lensDrops = smoothstep(0.70, 0.90, lensStreakField) * smoothstep(0.14, 0.48, breakPhase) * (1.0 - smoothstep(0.72, 0.99, breakPhase));
+    float radialSpray = pow(noise(centered * 32.0 / max(0.32, 1.0 - breakPhase * 0.55) + vec2(0.0, u_time * 3.6)), 5.5);
 
+    col += vec3(0.82, 0.97, 1.0) * wetWallRim * 1.45;
+    col += vec3(0.34, 0.82, 1.0) * mistGlow * 0.58;
+    col += vec3(0.90, 0.98, 1.0) * radialSpray * (wetWallRim + mistGlow) * 3.0;
+    col += vec3(0.76, 0.94, 1.0) * lensDrops * 0.65;
+
+    // =========================================================================
     // ALPHA CHOREOGRAPHY:
-    // 1. During load 0.00 -> 0.72: 100% solid opaque (#04070d) -> ZERO flash of anything underneath!
-    // 2. Load 0.72 -> 1.00: gently turns translucent (1.0 -> 0.74) so Hero starts faintly shimmering UNDER the water!
-    // 3. Dive 0.00 -> 0.45: water clarifies further (0.74 -> 0.46) with strong ripples — clearly seeing Mark under the water!
-    // 4. Break 0.34 -> 1.00: center opens cleanly to alpha 0.0 as camera passes through the water layer!
+    // 0.00 -> 0.54: 100% solid opaque waterfall (ZERO video flash!)
+    // 0.54 -> 1.00: turns crystal-translucent (1.0 -> 0.72) so Hero shimmers behind the falling water!
+    // dive 0.00 -> 0.44: right up in-your-face against the vivid falling water (0.72 -> 0.58)
+    // dive 0.40 -> 1.00: camera slices PHYSICALLY THROUGH the falling curtain -> center opens to alpha 0.0
+    //                    with huge glowing wet rim & vertical lens streaks clearing cleanly into Hero!
+    // =========================================================================
     float baseAlpha = 1.0;
-    baseAlpha = mix(baseAlpha, 0.76, smoothstep(0.72, 1.0, u_load));
-    baseAlpha = mix(baseAlpha, 0.46, divePhase);
+    baseAlpha = mix(baseAlpha, 0.74, smoothstep(0.54, 1.0, u_load));
+    baseAlpha = mix(baseAlpha, 0.58, closePhase);
 
-    // Water membrane mask: 0 inside the broken portal, 1 outside
-    float membraneMask = smoothstep(-0.11, 0.11, dFromEdge);
-    float finalAlpha = baseAlpha * membraneMask + meniscusRim * 0.78 + innerMist * 0.28;
+    float streamDensity = mix(0.82, 1.22, verticalRibbon);
+    float curtainAlpha = clamp(baseAlpha * streamDensity, 0.0, 1.0);
 
-    // Guaranteed smooth fade-out to zero at the very end of the dive
-    finalAlpha *= (1.0 - smoothstep(0.86, 1.0, u_dive));
+    float curtainMask = smoothstep(-0.12, 0.12, dFromCurtain);
+    float finalAlpha = curtainAlpha * curtainMask + wetWallRim * 0.90 + mistGlow * 0.36 + lensDrops * 0.38;
+
+    finalAlpha *= (1.0 - smoothstep(0.90, 1.0, u_dive));
     finalAlpha = clamp(finalAlpha, 0.0, 1.0);
 
     gl_FragColor = vec4(col, finalAlpha);

@@ -142,10 +142,10 @@ function boot() {
     videoReady = true;
   }
 
-  // Uniform linear loading + continuous camera zoom + realistic water break-through dive!
+  // Uniform linear loading + STRONG camera zoom-in on vertical waterfall + physical pass-through into Hero!
   if (preloaderEl) {
-    const uniformDuration = prefersReduced ? 180 : 2100; // steady uniform 0 -> 100% cruise!
-    const diveDuration = prefersReduced ? 160 : 1250; // camera approaches water, sees Hero underneath, breaks through!
+    const uniformDuration = prefersReduced ? 180 : 2250; // steady uniform 0 -> 100% cruise!
+    const diveDuration = prefersReduced ? 160 : 1750; // camera gets inches from waterfall & visibly passes through!
     const videoMaxWait = 2400;
     const hardTimeout = 6800;
     let lastFrameTime = performance.now();
@@ -172,7 +172,7 @@ function boot() {
       const elapsed = now - preloaderStart;
 
       // Once Hero WebGL canvas underneath is 100% painted, switch preloader CSS bg to transparent
-      // so the WebGL water canvas can turn translucent and reveal Mark's portrait shimmering underneath!
+      // so the translucent vertical waterfall curtain reveals Mark's Hero shimmering right behind it!
       if (heroPainted && !waterLiveSet) {
         waterLiveSet = true;
         heroGL._renderWallTextTextures();
@@ -186,14 +186,13 @@ function boot() {
         const videoGate = videoReady || elapsed >= videoMaxWait;
         const allReady = (heroPainted && fontsReady && videoGate) || elapsed >= hardTimeout;
 
-        // Strictly uniform cruise velocity (~47.6%/sec) so progress NEVER jumps or stutters!
+        // Strictly uniform cruise velocity (~44.4%/sec) so progress NEVER jumps or stutters!
         const baseSpeed = 100 / (uniformDuration / 1000);
         const assetCap = allReady
           ? 100
           : Math.min(94, 18 + heroTexturesPct * 54 + (fontsReady ? 12 : 0) + (heroPainted ? 10 : 0));
 
         if (displayPct < assetCap) {
-          // Slow down gently ONLY if waiting on slow network near assetCap; otherwise 100% constant uniform speed!
           const remaining = assetCap - displayPct;
           const speed = allReady ? baseSpeed : Math.min(baseSpeed, Math.max(6, remaining * 1.4));
           displayPct = Math.min(assetCap, displayPct + speed * dt);
@@ -202,23 +201,25 @@ function boot() {
         const loadNorm = displayPct / 100;
         updatePreloaderUI(displayPct);
 
-        // Continuous forward camera zoom-in on MARKENATOR + subtle Hero depth readiness behind the water
+        // STRONG dramatic camera push-in: MARKENATOR on the waterfall grows 3x larger (0.54 -> 1.62)!
         if (preloaderCore) {
-          const coreScale = 0.86 + loadNorm * 0.24; // 0.86 -> 1.10 steady zoom!
+          const zoomCurve = Math.pow(loadNorm, 1.18);
+          const coreScale = 0.54 + zoomCurve * 1.08; // 0.54 -> 1.62 strong push-in!
           preloaderCore.style.transform = `scale(${coreScale.toFixed(4)})`;
         }
         if (preloaderBg) {
-          // Fade out grid/glow smoothly as the shimmering ocean water takes over after 68%
-          const bgOp = 1 - Math.max(0, (loadNorm - 0.65) / 0.35);
+          // Fade out dark grid as the falling waterfall takes full visual stage
+          const bgOp = 1 - Math.max(0, (loadNorm - 0.35) / 0.45);
           preloaderBg.style.opacity = bgOp.toFixed(3);
         }
         if (heroStickyEl && heroPainted) {
-          const heroScale = 1.12 - loadNorm * 0.04; // 1.12 -> 1.08 (continues to 1.00 during dive!)
+          // Hero behind the waterfall subtly zooms closer too (0.94 -> 1.02 -> 1.12 -> settles 1.00)
+          const heroScale = 0.92 + loadNorm * 0.14;
           heroStickyEl.style.transform = `scale(${heroScale.toFixed(4)})`;
         }
         if (waterGL) {
-          // Only let water become translucent after heroPainted === true so video NEVER flashes!
-          const safeLoad = heroPainted ? loadNorm : Math.min(loadNorm, 0.68);
+          // Only let waterfall become translucent after heroPainted === true so video NEVER flashes!
+          const safeLoad = heroPainted ? loadNorm : Math.min(loadNorm, 0.48);
           waterGL.render(safeLoad, 0);
         }
 
@@ -231,28 +232,30 @@ function boot() {
           heroGL._renderWallTextTextures();
         }
       } else {
-        // STAGE 2 & 3: Camera approaches translucent rippling water (seeing Hero underneath) -> breaks right THROUGH it!
+        // CAMERA GETS RIGHT UP AGAINST THE FALLING WATERFALL & PHYSICALLY PASSES THROUGH IT!
         const rawDive = Math.min(1, (now - diveStart) / diveDuration);
-        // Smooth cinematic acceleration through the water membrane
         const diveEase =
           rawDive < 0.5
             ? 2 * rawDive * rawDive
             : 1 - Math.pow(-2 * rawDive + 2, 2) / 2;
 
         if (preloaderCore) {
-          // MARKENATOR zooms right past the camera lens & dissolves into the water spray
-          const zoomOut = 1.10 + diveEase * 0.68;
-          const coreOp = Math.max(0, 1 - rawDive * 2.35);
-          const coreBlur = rawDive * 10;
-          preloaderCore.style.transform = `scale(${zoomOut.toFixed(4)})`;
+          // MARKENATOR rockets right past the lens (1.62 -> 4.6!) as the camera flies straight through the waterfall!
+          const zoomPast = 1.62 + Math.pow(diveEase, 1.25) * 3.05;
+          const coreOp = Math.max(0, 1 - Math.max(0, rawDive - 0.06) * 2.15);
+          const coreBlur = Math.pow(rawDive, 1.2) * 14;
+          preloaderCore.style.transform = `scale(${zoomPast.toFixed(4)})`;
           preloaderCore.style.opacity = coreOp.toFixed(3);
           preloaderCore.style.filter = coreBlur > 0.2 ? `blur(${coreBlur.toFixed(1)}px)` : '';
         }
 
         if (heroStickyEl) {
-          // Hero settles cleanly into 1.00 as camera breaks through the water surface onto Mark!
-          const heroScale = 1.08 - diveEase * 0.08;
-          heroStickyEl.style.transform = heroScale > 1.0005 ? `scale(${heroScale.toFixed(4)})` : '';
+          // Hero glides smoothly from slightly zoomed-in (1.06 -> 1.14 during water pierce -> settles cleanly to 1.00!)
+          const heroScale =
+            rawDive < 0.35
+              ? 1.06 + (rawDive / 0.35) * 0.06
+              : 1.12 - ((rawDive - 0.35) / 0.65) * 0.12;
+          heroStickyEl.style.transform = Math.abs(heroScale - 1) > 0.0005 ? `scale(${heroScale.toFixed(4)})` : '';
         }
 
         if (waterGL) {

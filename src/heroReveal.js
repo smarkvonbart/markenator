@@ -641,7 +641,6 @@ export class LandoHeroGL {
     this.zigzagCooldownUntil = now + 950;
     this.zigzagLastX = null;
     this.zigzagLastY = null;
-    this.idlePaused = Boolean(options.startIdlePaused);
   }
 
   resize() {
