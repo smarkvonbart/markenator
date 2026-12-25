@@ -103,17 +103,61 @@ function boot() {
   const progressBar = document.getElementById('scroll-progress-bar');
 
   if (bgVideo) {
+    // Load dedicated vertical 43s video on mobile (keeps horizontal video untouched on PC!)
+    const isMobileScreen = window.matchMedia('(max-width: 767px)').matches;
+    bgVideo.muted = true;
+    bgVideo.defaultMuted = true;
+    bgVideo.playsInline = true;
+    bgVideo.setAttribute('muted', '');
+    bgVideo.setAttribute('playsinline', '');
+    bgVideo.setAttribute('webkit-playsinline', '');
+    bgVideo.removeAttribute('controls');
+
+    if (isMobileScreen) {
+      bgVideo.poster = './images/hero-mobile-poster.jpg';
+      bgVideo.src = './video/hero-bg-mobile.mp4';
+    } else {
+      bgVideo.src = './video/hero-bg-1223.mp4';
+    }
+    bgVideo.load();
+
+    const tryPlayVideo = () => {
+      bgVideo.muted = true;
+      const p = bgVideo.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    };
+
     if (bgVideo.readyState >= 2) {
       videoReady = true;
+      tryPlayVideo();
     } else {
       const markVid = () => {
         videoReady = true;
+        tryPlayVideo();
       };
       bgVideo.addEventListener('loadeddata', markVid, { once: true });
       bgVideo.addEventListener('canplay', markVid, { once: true });
-      bgVideo.addEventListener('error', markVid, { once: true });
+      bgVideo.addEventListener('error', () => {
+        videoReady = true;
+      }, { once: true });
     }
-    bgVideo.play().catch(() => {});
+
+    // iOS Low Power Mode / Telegram / Instagram WebView autoplay unlock on very first user touch or scroll
+    const unlockVideo = () => {
+      if (bgVideo.paused) tryPlayVideo();
+      if (!bgVideo.paused) {
+        window.removeEventListener('touchstart', unlockVideo);
+        window.removeEventListener('pointerdown', unlockVideo);
+        window.removeEventListener('scroll', unlockVideo);
+      }
+    };
+    window.addEventListener('touchstart', unlockVideo, { passive: true });
+    window.addEventListener('pointerdown', unlockVideo, { passive: true });
+    window.addEventListener('scroll', unlockVideo, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && bgVideo.paused) tryPlayVideo();
+    });
+    tryPlayVideo();
   } else {
     videoReady = true;
   }

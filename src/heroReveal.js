@@ -127,20 +127,23 @@ const FRAG_SRC = `
 
     // ---------------------------------------------------------
     // 1. 1708x1086 WIDE STUDIO PORTRAIT + REAL BARBELL + PERMANENT BLUEPRINT PLATE EXTENSIONS
+    //    Desktop (isMobile = 0): 100% UNCHANGED!
+    //    Mobile  (isMobile = 1): Large heroic true-aspect portrait filling phone width cleanly!
     // ---------------------------------------------------------
     float imgAspect = u_imgRes.x / u_imgRes.y;
-    float startH = mix(u_res.y * 0.95, u_res.y * 0.72, isMobile);
+    float startH = mix(u_res.y * 0.95, u_res.y * 0.84, isMobile);
     float startW = min(u_res.x * 0.98, startH * imgAspect);
-    // Keep true aspect height on desktop so BOTH cross-hatched plate extensions fit cleanly on screen!
-    float fitH = mix(min(startH, startW / imgAspect), u_res.y * 0.78, isMobile);
+    float fitH = min(startH, startW / imgAspect);
+    float mobH = u_res.y * 0.84;
     vec2 startSize = mix(
       vec2(fitH * imgAspect, fitH),
-      vec2(u_res.x * 1.72, u_res.y * 0.78),
+      vec2(mobH * imgAspect, mobH),
       isMobile
     );
+    float mobEndW = min(295.0, u_res.x * 0.78);
     vec2 endSize = mix(
       vec2(min(500.0, u_res.x * 0.35), min(325.0, u_res.y * 0.36)),
-      vec2(min(272.0, u_res.x * 0.70), min(312.0, u_res.y * 0.37)),
+      vec2(mobEndW, mobEndW * 0.92),
       isMobile
     );
 
@@ -148,7 +151,7 @@ const FRAG_SRC = `
 
     vec2 startCenter = mix(
       vec2(u_res.x * 0.5, u_res.y - startSize.y * 0.5),
-      vec2(u_res.x * 0.5, u_res.y - startSize.y * 0.46),
+      vec2(u_res.x * 0.5, u_res.y - mobH * 0.43),
       isMobile
     );
     vec2 endCenter = vec2(u_res.x * 0.5, u_res.y * 0.50);
@@ -478,9 +481,9 @@ export class LandoHeroGL {
 
       // 1. TOP-LEFT HANDWRITTEN "Yeah Buddy!" (exact placement from Mark's green sketch!)
       ctx.save();
-      const tlX = isMob ? W * 0.06 : W * 0.055;
-      const tlY = isMob ? H * 0.13 : H * 0.175;
-      const tlSize = isMob ? Math.max(26, W * 0.075) : Math.min(72, Math.max(40, W * 0.048));
+      const tlX = isMob ? W * 0.05 : W * 0.055;
+      const tlY = isMob ? H * 0.145 : H * 0.175;
+      const tlSize = isMob ? Math.min(28, Math.max(21, W * 0.068)) : Math.min(72, Math.max(40, W * 0.048));
       ctx.translate(tlX, tlY);
       ctx.rotate(-0.075);
       ctx.font = `700 ${tlSize}px "Permanent Marker", "Caveat", cursive`;
@@ -491,9 +494,9 @@ export class LandoHeroGL {
 
       // 2. TOP-RIGHT HANDWRITTEN STACKED "Light" / "Weight!" (exact 2-line placement from Mark's green sketch!)
       ctx.save();
-      const trX = isMob ? W * 0.94 : W * 0.935;
-      const trY = isMob ? H * 0.13 : H * 0.17;
-      const trSize = isMob ? Math.max(24, W * 0.07) : Math.min(68, Math.max(38, W * 0.046));
+      const trX = isMob ? W * 0.95 : W * 0.935;
+      const trY = isMob ? H * 0.14 : H * 0.17;
+      const trSize = isMob ? Math.min(26, Math.max(20, W * 0.064)) : Math.min(68, Math.max(38, W * 0.046));
       ctx.translate(trX, trY);
       ctx.rotate(0.055);
       ctx.font = `700 ${trSize}px "Permanent Marker", "Caveat", cursive`;
@@ -506,11 +509,11 @@ export class LandoHeroGL {
 
       // 3. SPEECH BUBBLE POINTING RIGHT AT MARK'S MOUTH ("one more Baby" <-> "SPEED / i am speed")!
       ctx.save();
-      const bx = isMob ? W * 0.25 : W * 0.235;
-      const by = isMob ? H * 0.30 : H * 0.315;
-      const bw = isMob ? Math.min(168, W * 0.44) : Math.min(278, Math.max(190, W * 0.195));
-      const bh = isMob ? 74 : Math.min(110, Math.max(82, H * 0.125));
-      const br = 24;
+      const bx = isMob ? W * 0.265 : W * 0.235;
+      const by = isMob ? H * 0.238 : H * 0.315;
+      const bw = isMob ? Math.min(156, W * 0.42) : Math.min(278, Math.max(190, W * 0.195));
+      const bh = isMob ? 64 : Math.min(110, Math.max(82, H * 0.125));
+      const br = isMob ? 18 : 24;
 
       const x0 = bx - bw * 0.5;
       const y0 = by - bh * 0.5;
@@ -525,7 +528,7 @@ export class LandoHeroGL {
       ctx.lineTo(x1, y1 - br * 0.9);
       ctx.quadraticCurveTo(x1, y1, x1 - br * 0.55, y1);
       // Curved speech-bubble tail pointing right-down straight toward Mark's mouth
-      const tailTipX = x1 + (isMob ? 26 : 44);
+      const tailTipX = x1 + (isMob ? 24 : 44);
       const tailTipY = y1 + (isMob ? 22 : 34);
       ctx.quadraticCurveTo(x1 - 4, y1 + 18, tailTipX, tailTipY);
       ctx.quadraticCurveTo(x1 - 24, y1 + 14, x1 - 36, y1);
@@ -758,7 +761,7 @@ export class LandoHeroGL {
         this.pointer.ty = y;
         this.pointer.lastSpawnX = x;
         this.pointer.lastSpawnY = y;
-        this._spawnBlob(x, y, 0, 0, 1.0);
+        this._spawnBlob(x, y, 0, 0, 1.15);
       },
       { passive: true }
     );
@@ -772,9 +775,9 @@ export class LandoHeroGL {
         const t = e.touches[0];
         const dx = t.clientX - this.touchState.startX;
         const dy = t.clientY - this.touchState.startY;
-        if (!this.touchState.decided && Math.hypot(dx, dy) > 8) {
+        if (!this.touchState.decided && Math.hypot(dx, dy) > 7) {
           this.touchState.decided = true;
-          this.touchState.lockRub = window.scrollY < 35 && Math.abs(dx) > Math.abs(dy) * 0.9;
+          this.touchState.lockRub = window.scrollY < 45 && Math.abs(dx) > Math.abs(dy) * 0.65;
         }
         if (this.touchState.lockRub && e.cancelable) {
           e.preventDefault();
@@ -866,10 +869,11 @@ export class LandoHeroGL {
           const ny = catmull(p0[1], p1[1], p2[1], p3[1], t);
 
           const isMob = this.width < 768;
-          // Slightly widen horizontal sweep on narrow mobile portrait
-          const xNorm = isMob ? 0.5 + (nx - 0.5) * 1.45 : nx;
+          // Map zigzag path accurately onto the enlarged mobile portrait (cap -> glasses -> buff -> chest)
+          const xNorm = isMob ? 0.5 + (nx - 0.5) * 1.95 : nx;
+          const yNorm = isMob ? 0.16 + ny * 0.80 : ny;
           const x = this.width * xNorm;
-          const y = this.height * ny;
+          const y = this.height * yNorm;
 
           const endFade = Math.min(1, p * 7, (1 - p) * 7);
           const dropScale = 1.06 * (0.7 + 0.3 * endFade);

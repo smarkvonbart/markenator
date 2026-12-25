@@ -95,13 +95,13 @@ function mulberry32(seed) {
   };
 }
 
-// Stadium-oval heavy gym chain link geometry
-function createChainLinkGeometry() {
+// Stadium-oval heavy gym chain link geometry (lighter tube segments on mobile for smooth 60fps!)
+function createChainLinkGeometry(isMobile = false) {
   const straight = 0.135;
   const radius = 0.125;
   const tubeRadius = 0.052;
   const pts = [];
-  const segs = 12;
+  const segs = isMobile ? 8 : 12;
   for (let i = 0; i <= segs; i++) {
     const a = (i / segs) * Math.PI;
     pts.push(new THREE.Vector3(Math.cos(a) * radius, straight + Math.sin(a) * radius, 0));
@@ -111,7 +111,7 @@ function createChainLinkGeometry() {
     pts.push(new THREE.Vector3(Math.cos(a) * radius, -straight + Math.sin(a) * radius, 0));
   }
   const curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.15);
-  return new THREE.TubeGeometry(curve, 34, tubeRadius, 12, true);
+  return new THREE.TubeGeometry(curve, isMobile ? 18 : 34, tubeRadius, isMobile ? 8 : 12, true);
 }
 
 // Rounded 3D extruded ice/glass slab with crisp faceted bevels
@@ -945,13 +945,16 @@ export class ChainHub3D {
   }
 
   _initRendererAndTargets() {
+    this.isMobile = window.innerWidth < 768;
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: !this.isMobile,
       alpha: false,
       powerPreference: 'high-performance',
     });
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = this.isMobile
+      ? Math.min(window.devicePixelRatio || 1, 1.35)
+      : Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -962,8 +965,9 @@ export class ChainHub3D {
 
     const rtW = Math.max(2, Math.floor(w * this.dpr));
     const rtH = Math.max(2, Math.floor(h * this.dpr));
+    const bgScale = this.isMobile ? 0.72 : 1.0;
 
-    this.bgRT = new THREE.WebGLRenderTarget(rtW, rtH, {
+    this.bgRT = new THREE.WebGLRenderTarget(Math.max(2, Math.floor(rtW * bgScale)), Math.max(2, Math.floor(rtH * bgScale)), {
       type: THREE.HalfFloatType,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
@@ -975,7 +979,7 @@ export class ChainHub3D {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       format: THREE.RGBAFormat,
-      samples: 4,
+      samples: this.isMobile ? 0 : 4,
     });
 
     this.scene = new THREE.Scene();
@@ -989,8 +993,8 @@ export class ChainHub3D {
     room.dispose();
     pmrem.dispose();
 
-    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 90);
-    this.camera.position.set(0, 4.4, 10.6);
+    this.camera = new THREE.PerspectiveCamera(w < 768 ? 56 : w < 860 ? 50 : 40, w / h, 0.1, 90);
+    this.camera.position.set(0, 4.4, w < 768 ? 12.2 : 10.6);
 
     // Deep atmospheric underwater lights (gets moodier as we go deeper!)
     this.hemiLight = new THREE.HemisphereLight(0x3696bd, 0x12060d, 0.62);
@@ -1089,7 +1093,7 @@ export class ChainHub3D {
     this.scene.add(this.sculptureGroup);
 
     const rustyTex = createRustyPlateTextures();
-    const linkGeo = createChainLinkGeometry();
+    const linkGeo = createChainLinkGeometry(this.isMobile);
     const chainMat = new THREE.MeshStandardMaterial({
       color: 0x5c504a,
       bumpMap: rustyTex.bumpMap,
@@ -1113,7 +1117,7 @@ export class ChainHub3D {
     this.sculptureGroup.add(this.bottomPlatePivot);
 
     // 3. TWO LONG CHAOTIC INTERTWINED SWAYING UNDERWATER CHAINS (TOP PLATE -> BOTTOM PLATE!)
-    this.linksPerChain = 66;
+    this.linksPerChain = this.isMobile ? 48 : 66;
     this.chainCount = 2;
     this.hangingChainsMesh = new THREE.InstancedMesh(linkGeo, chainMat, this.linksPerChain * this.chainCount);
     this.hangingChainsMesh.frustumCulled = false;
@@ -1128,7 +1132,8 @@ export class ChainHub3D {
     this._upVec = new THREE.Vector3(0, 1, 0);
 
     // 4. MISTY DARK ABYSSAL OCEAN SEABED FLOOR BELOW THE BOTTOM HANGING PLATE!
-    const floorGeo = new THREE.PlaneGeometry(42, 42, 72, 72);
+    const floorSegs = this.isMobile ? 36 : 72;
+    const floorGeo = new THREE.PlaneGeometry(42, 42, floorSegs, floorSegs);
     floorGeo.rotateX(-Math.PI / 2);
     const fPos = floorGeo.attributes.position;
     for (let i = 0; i < fPos.count; i++) {
@@ -1248,9 +1253,9 @@ export class ChainHub3D {
     this.hangingChainsMesh.instanceMatrix.needsUpdate = true;
   }
 
-  // 1,450 multicolored glowing bokeh particles swirling densely around the chains from top plate to ocean floor!
+  // Multicolored glowing bokeh particles swirling densely around the chains (1450 on PC, 420 on Mobile for 60fps!)
   _buildColoredBokehParticles() {
-    const count = 1450;
+    const count = this.isMobile ? 420 : 1450;
     const rand = mulberry32(99042);
 
     const positions = new Float32Array(count * 3);
@@ -1445,8 +1450,9 @@ export class ChainHub3D {
 
       if (this.isDragging) {
         const dx = e.clientX - this.dragStartX;
-        if (Math.abs(dx) > 6) this.dragMoved = true;
-        this.targetDragYaw += dx * 0.0042;
+        const threshold = e.pointerType === 'touch' ? 14 : 6;
+        if (Math.abs(dx) > threshold) this.dragMoved = true;
+        this.targetDragYaw += dx * (e.pointerType === 'touch' ? 0.0052 : 0.0042);
         this.dragStartX = e.clientX;
       }
     });
@@ -1540,17 +1546,21 @@ export class ChainHub3D {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     if (!w || !h) return;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.isMobile = w < 768;
+    this.dpr = this.isMobile
+      ? Math.min(window.devicePixelRatio || 1, 1.35)
+      : Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
 
     const rtW = Math.max(2, Math.floor(w * this.dpr));
     const rtH = Math.max(2, Math.floor(h * this.dpr));
-    this.bgRT.setSize(rtW, rtH);
+    const bgScale = this.isMobile ? 0.72 : 1.0;
+    this.bgRT.setSize(Math.max(2, Math.floor(rtW * bgScale)), Math.max(2, Math.floor(rtH * bgScale)));
     this.sceneRT.setSize(rtW, rtH);
 
     this.camera.aspect = w / h;
-    this.camera.fov = w < 860 ? 50 : 40;
+    this.camera.fov = w < 768 ? 56 : w < 860 ? 50 : 40;
     this.camera.updateProjectionMatrix();
 
     this.cardMeshes.forEach((m) => {
@@ -1591,8 +1601,8 @@ export class ChainHub3D {
     }
     this.dragYaw = THREE.MathUtils.damp(this.dragYaw, this.targetDragYaw, 6.0, dt);
 
-    const camAngle = targetHelixAngle + this.dragYaw + this.pointerNorm.x * 0.14;
-    const baseOrbitDist = window.innerWidth < 860 ? 11.8 : 10.6;
+    const camAngle = targetHelixAngle + this.dragYaw + this.pointerNorm.x * (this.isMobile ? 0.05 : 0.14);
+    const baseOrbitDist = window.innerWidth < 768 ? 12.2 : window.innerWidth < 860 ? 11.8 : 10.6;
     const orbitDist = baseOrbitDist - abyssExtra * 1.4;
 
     const baseCamPos = new THREE.Vector3(
@@ -1655,8 +1665,8 @@ export class ChainHub3D {
     this.rippleDamp = THREE.MathUtils.damp(this.rippleDamp, targetDamp, 6.5, dt);
 
     // 5. Update glass cards (anchored in fixed 3D space with micro-buoyancy!)
-    const rtW = this.bgRT.width;
-    const rtH = this.bgRT.height;
+    const rtW = this.sceneRT.width;
+    const rtH = this.sceneRT.height;
     this.cardMeshes.forEach((mesh) => {
       const d = mesh.userData;
       const isHovered = d.chapter.id === this.hoveredId;
