@@ -1,48 +1,63 @@
 /**
- * Google Apps Script для приёма ответов опроса по блогу с сайта Markenator (GitHub Pages)
- * прямо в Google Таблицу.
- *
- * Как подключить за 60 секунд:
- * 1. Открой свою Google Таблицу -> Расширения -> Apps Script.
- * 2. Удали всё и вставь этот код -> Сохрани (Ctrl+S).
- * 3. Нажми «Начать развёртывание» -> «Новое развёртывание».
- * 4. Тип: «Веб-приложение».
- *    - Выполнять от имени: «От моего имени»
- *    - У кого есть доступ: «Все» (Anyone)
- * 5. Нажми «Начать развёртывание», выдай доступ и скопируй URL.
- * 6. Вставь этот URL в src/surveyConfig.js -> googleSheetsWebAppUrl.
+ * Google Apps Script для приёма ответов опроса И анонимной статистики посещений
+ * с сайта https://markenator.cv прямо в Google Таблицу (листы «Ответы» и «Посещения»).
  */
 
 function doPost(e) {
   try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow([
-        'Дата и время',
-        'Откуда узнал про блог',
-        'Какого контента больше',
-        'Лучший формат роликов',
-        'Чего не хватает в блоге',
-        'Оценка (1-10)',
-        'Идея / Сообщение Марку',
-        'Устройство',
-      ]);
-      sheet.getRange(1, 1, 1, 8).setFontWeight('bold');
-    }
-
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
     var data = JSON.parse(e.postData.contents);
+    var now = new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Kaliningrad' });
 
-    sheet.appendRow([
-      new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Kaliningrad' }),
-      data.source || '',
-      data.reelsTopic || '',
-      data.format || '',
-      data.missing || '',
-      data.rating || '',
-      data.comment || '',
-      data.device || '',
-    ]);
+    if (data.type === 'visit') {
+      var vSheet = ss.getSheetByName('Посещения') || ss.insertSheet('Посещения');
+      if (vSheet.getLastRow() === 0) {
+        vSheet.appendRow([
+          'Дата и время',
+          'Событие',
+          'Раздел / Деталь',
+          'Откуда пришёл',
+          'Устройство',
+          'Экран',
+          'Сессия',
+        ]);
+        vSheet.getRange(1, 1, 1, 7).setFontWeight('bold');
+      }
+      vSheet.appendRow([
+        now,
+        data.event || 'Открытие сайта',
+        data.detail || '/',
+        data.referrer || 'Прямой заход',
+        data.device || '',
+        data.screen || '',
+        data.session || '',
+      ]);
+    } else {
+      var sheet = ss.getSheetByName('Ответы') || ss.getActiveSheet();
+      if (sheet.getLastRow() === 0) {
+        sheet.appendRow([
+          'Дата и время',
+          'Откуда узнал про блог',
+          'Какого контента больше',
+          'Лучший формат роликов',
+          'Чего не хватает в блоге',
+          'Оценка (1-10)',
+          'Идея / Сообщение Марку',
+          'Устройство',
+        ]);
+        sheet.getRange(1, 1, 1, 8).setFontWeight('bold');
+      }
+      sheet.appendRow([
+        now,
+        data.source || '',
+        data.reelsTopic || '',
+        data.format || '',
+        data.missing || '',
+        data.rating || '',
+        data.comment || '',
+        data.device || '',
+      ]);
+    }
 
     return ContentService
       .createTextOutput(JSON.stringify({ status: 'ok' }))
@@ -56,6 +71,6 @@ function doPost(e) {
 
 function doGet() {
   return ContentService
-    .createTextOutput(JSON.stringify({ status: 'ready', app: 'Markenator Blog Survey' }))
+    .createTextOutput(JSON.stringify({ status: 'ready', app: 'Markenator Analytics & Survey' }))
     .setMimeType(ContentService.MimeType.JSON);
 }

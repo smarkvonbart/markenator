@@ -428,6 +428,7 @@ function boot() {
     lenis.stop();
     hub3D.setPaused(true);
     heroGL.setPaused(true);
+    trackEvent('Открыл раздел', ch.title, `ch:${ch.id}`);
   };
 
   const closeChapter = () => {
@@ -940,6 +941,99 @@ function boot() {
       }, 2600);
     });
   }
+
+  // =========================================================================
+  // 6. LIGHTWEIGHT ANONYMOUS VISIT & CLICK ANALYTICS -> GOOGLE SHEETS ("Посещения")
+  //    (Zero cookies, zero IP/PII, skipped on localhost so dev never pollutes stats!)
+  // =========================================================================
+  const sentKeys = new Set();
+  const getSessionId = () => {
+    try {
+      let sid = sessionStorage.getItem('mk_sid');
+      if (!sid) {
+        sid = Math.random().toString(36).slice(2, 8).toUpperCase();
+        sessionStorage.setItem('mk_sid', sid);
+      }
+      return sid;
+    } catch {
+      return 'ANON';
+    }
+  };
+
+  const classifyReferrer = () => {
+    const raw = (document.referrer || '').toLowerCase();
+    const utm = new URLSearchParams(window.location.search).get('from') || '';
+    if (utm) return utm;
+    if (!raw) return 'Прямой заход';
+    if (raw.includes('instagram.com') || raw.includes('l.instagram.com')) return 'Instagram';
+    if (raw.includes('vk.com') || raw.includes('vk.ru')) return 'VK';
+    if (raw.includes('youtube.com') || raw.includes('youtu.be')) return 'YouTube';
+    if (raw.includes('threads.net') || raw.includes('threads.com')) return 'Threads';
+    if (raw.includes('t.me') || raw.includes('telegram')) return 'Telegram';
+    try {
+      return new URL(document.referrer).hostname;
+    } catch {
+      return 'Другое';
+    }
+  };
+
+  function trackEvent(eventName, detail = '/', dedupeKey = null) {
+    const url = SURVEY_CONFIG.googleSheetsWebAppUrl;
+    const host = window.location.hostname;
+    if (!url || host === 'localhost' || host === '127.0.0.1') return;
+    if (dedupeKey && sentKeys.has(dedupeKey)) return;
+    if (dedupeKey) sentKeys.add(dedupeKey);
+
+    const payload = JSON.stringify({
+      type: 'visit',
+      event: eventName,
+      detail,
+      referrer: classifyReferrer(),
+      device: window.innerWidth < 768 ? 'Mobile' : 'Desktop',
+      screen: `${window.innerWidth}x${window.innerHeight}`,
+      session: getSessionId(),
+    });
+
+    try {
+      if (navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
+        navigator.sendBeacon(url, blob);
+      } else {
+        fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          keepalive: true,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: payload,
+        }).catch(() => {});
+      }
+    } catch {}
+  }
+
+  // Record 1 visit per browser tab session (deferred 1.8s so initial render stays 100% instant!)
+  setTimeout(() => {
+    try {
+      if (!sessionStorage.getItem('mk_visit_sent')) {
+        sessionStorage.setItem('mk_visit_sent', '1');
+        trackEvent('Открытие сайта', window.location.pathname || '/', 'pageview');
+      }
+    } catch {
+      trackEvent('Открытие сайта', window.location.pathname || '/', 'pageview');
+    }
+  }, 1800);
+
+  // Track clicks on external social links (VK, YouTube, Instagram*, Threads*)
+  document.querySelectorAll('a[href^="https://"]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const href = link.href.toLowerCase();
+      let label = link.href;
+      if (href.includes('vk.ru') || href.includes('vk.com')) label = 'VK';
+      else if (href.includes('youtube.com')) label = 'YouTube';
+      else if (href.includes('instagram.com')) label = 'Instagram*';
+      else if (href.includes('threads.com')) label = 'Threads*';
+      trackEvent('Клик по соцсети', label, `soc:${label}`);
+    });
+  });
 }
 
 if (document.readyState === 'loading') {
