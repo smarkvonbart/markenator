@@ -1210,6 +1210,86 @@ function createMjolnirWithMound(isMobile = false) {
   impactSprite.scale.set(1.95, 1.95, 1);
   root.add(impactSprite);
 
+  // 3B. VOLUMETRIC BILLOWING STORM CLOUD (ТУЧКА) HOVERING RIGHT ABOVE MJÖLNIR!
+  //     Built from 1 tiny 128x128 procedural cloud puff texture + 10 layered sprites (~20 tris total = ultra-light!)
+  const cloudCanvas = document.createElement('canvas');
+  cloudCanvas.width = cloudCanvas.height = 128;
+  const cctx = cloudCanvas.getContext('2d');
+  cctx.clearRect(0, 0, 128, 128);
+  const puffBlobs = [
+    [64, 68, 44, 0.85],
+    [40, 74, 34, 0.72],
+    [88, 74, 34, 0.72],
+    [52, 48, 32, 0.78],
+    [76, 50, 30, 0.74],
+    [64, 62, 36, 0.65],
+  ];
+  puffBlobs.forEach(([bx, by, br, ba]) => {
+    const cg = cctx.createRadialGradient(bx, by, br * 0.08, bx, by, br);
+    cg.addColorStop(0.0, `rgba(220, 232, 248, ${ba})`);
+    cg.addColorStop(0.55, `rgba(145, 168, 198, ${ba * 0.55})`);
+    cg.addColorStop(1.0, 'rgba(30, 45, 70, 0.0)');
+    cctx.fillStyle = cg;
+    cctx.beginPath();
+    cctx.arc(bx, by, br, 0, Math.PI * 2);
+    cctx.fill();
+  });
+  const cloudTex = new THREE.CanvasTexture(cloudCanvas);
+  cloudTex.colorSpace = THREE.SRGBColorSpace;
+
+  const cloudGroup = new THREE.Group();
+  cloudGroup.position.set(0.14, 6.08, 0.36);
+  root.add(cloudGroup);
+
+  // Sculptural rim-lit thunderhead puffs (fog: false so the cloud stays clearly readable against the abyss!)
+  const darkPuffSpecs = [
+    { x: -0.36, y: 0.44, z: -0.04, sx: 1.55, sy: 1.12, col: 0x6c86a8, op: 0.90 }, // moonlit silver-blue top crest
+    { x: 0.42, y: 0.38, z: 0.02, sx: 1.48, sy: 1.06, col: 0x5c7698, op: 0.88 },
+    { x: 0.0, y: 0.18, z: 0.04, sx: 2.25, sy: 1.40, col: 0x435a78, op: 0.94 }, // main storm cloud body
+    { x: -0.78, y: -0.02, z: 0.08, sx: 1.75, sy: 1.18, col: 0x394d68, op: 0.92 },
+    { x: 0.80, y: -0.04, z: -0.02, sx: 1.78, sy: 1.18, col: 0x3b506c, op: 0.92 },
+    { x: 0.04, y: -0.22, z: 0.14, sx: 2.10, sy: 0.96, col: 0x1e2c40, op: 0.95 }, // dark heavy storm underbelly
+    { x: -0.44, y: -0.18, z: 0.10, sx: 1.55, sy: 0.88, col: 0x223248, op: 0.92 },
+  ];
+  const darkCloudPuffs = darkPuffSpecs.map((p, idx) => {
+    const mat = new THREE.SpriteMaterial({
+      map: cloudTex,
+      color: p.col,
+      transparent: true,
+      opacity: p.op,
+      depthWrite: false,
+      fog: false,
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.position.set(p.x, p.y, p.z);
+    sp.scale.set(p.sx, p.sy, 1);
+    sp.userData = { baseX: p.x, baseY: p.y, phase: idx * 1.17 };
+    cloudGroup.add(sp);
+    return sp;
+  });
+
+  // Inner electric-blue thundercloud charge glow (lights up the belly of the cloud right before & during lightning!)
+  const cloudGlowMats = [
+    { x: 0.0, y: -0.14, z: 0.18, sx: 2.15, sy: 1.18, col: 0x5ce0ff },
+    { x: -0.48, y: -0.02, z: 0.14, sx: 1.48, sy: 0.96, col: 0x30aaff },
+    { x: 0.46, y: -0.04, z: 0.14, sx: 1.48, sy: 0.96, col: 0x8ceeff },
+  ].map((g) => {
+    const mat = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: g.col,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      opacity: 0.24,
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.position.set(g.x, g.y, g.z);
+    sp.scale.set(g.sx, g.sy, 1);
+    cloudGroup.add(sp);
+    return mat;
+  });
+
   // 4. REAL-TIME 3D CROSSED-RIBBON ELECTRIC LIGHTNING BOLTS (ZERO GC PER FRAME!)
   const makeBoltRibbon = (segments, colorHex, opacity = 1.0) => {
     // 2 orthogonal crossed quad-strips along the bolt path -> thick & visible from every angle!
@@ -1299,61 +1379,62 @@ function createMjolnirWithMound(isMobile = false) {
     const tipX = 0.20;
     const tipY = 4.05;
     const tipZ = 0.14;
-    const topY = 12.6;
-    const topX = tipX + (nextRand() - 0.5) * 1.15;
-    const topZ = tipZ + (nextRand() - 0.5) * 0.85;
+    // Originates right inside the dark belly of the storm cloud above Mjölnir!
+    const topY = 5.92;
+    const topX = 0.16 + (nextRand() - 0.5) * 0.55;
+    const topZ = 0.34 + (nextRand() - 0.5) * 0.25;
 
-    // Main jagged vertical bolt descending from top sky -> Mjölnir's pommel!
+    // Main jagged vertical bolt descending from the storm cloud belly -> Mjölnir's pommel!
     let driftX = 0;
     let driftZ = 0;
     for (let i = 0; i < mainPts.length; i++) {
-      const u = i / (mainPts.length - 1); // 0 = top sky, 1 = pommel tip
+      const u = i / (mainPts.length - 1); // 0 = inside storm cloud, 1 = pommel tip
       const env = Math.sin(u * Math.PI);
-      driftX = driftX * 0.42 + (nextRand() - 0.5) * 1.12;
-      driftZ = driftZ * 0.42 + (nextRand() - 0.5) * 0.82;
+      driftX = driftX * 0.42 + (nextRand() - 0.5) * 0.72;
+      driftZ = driftZ * 0.42 + (nextRand() - 0.5) * 0.52;
       const x = THREE.MathUtils.lerp(topX, tipX, u) + driftX * env;
       const y = THREE.MathUtils.lerp(topY, tipY, u);
       const z = THREE.MathUtils.lerp(topZ, tipZ, u) + driftZ * env;
       mainPts[i].set(x, y, z);
     }
-    writeRibbonPoints(mainCore, mainPts, 0.034, true);
-    writeRibbonPoints(mainHalo, mainPts, 0.13, true);
+    writeRibbonPoints(mainCore, mainPts, 0.032, true);
+    writeRibbonPoints(mainHalo, mainPts, 0.115, true);
 
-    // Forked Branch A splitting mid-air outward left
-    const forkAIdx = 6 + Math.floor(nextRand() * 4);
+    // Forked Branch A splitting mid-air outward left from the cloud bolt
+    const forkAIdx = 5 + Math.floor(nextRand() * 4);
     forkAFrac = forkAIdx / (mainPts.length - 1);
     const startA = mainPts[forkAIdx];
-    const endAX = startA.x - 0.95 - nextRand() * 1.05;
-    const endAY = startA.y - 2.0 - nextRand() * 1.15;
-    const endAZ = startA.z + (nextRand() - 0.5) * 1.1;
+    const endAX = startA.x - 0.68 - nextRand() * 0.62;
+    const endAY = startA.y - 1.15 - nextRand() * 0.65;
+    const endAZ = startA.z + (nextRand() - 0.5) * 0.75;
     for (let i = 0; i < branchAPts.length; i++) {
       const u = i / (branchAPts.length - 1);
       const env = Math.sin(u * Math.PI);
       branchAPts[i].set(
-        THREE.MathUtils.lerp(startA.x, endAX, u) + (nextRand() - 0.5) * 0.52 * env,
-        THREE.MathUtils.lerp(startA.y, endAY, u) + (nextRand() - 0.5) * 0.24 * env,
-        THREE.MathUtils.lerp(startA.z, endAZ, u) + (nextRand() - 0.5) * 0.52 * env
+        THREE.MathUtils.lerp(startA.x, endAX, u) + (nextRand() - 0.5) * 0.36 * env,
+        THREE.MathUtils.lerp(startA.y, endAY, u) + (nextRand() - 0.5) * 0.18 * env,
+        THREE.MathUtils.lerp(startA.z, endAZ, u) + (nextRand() - 0.5) * 0.36 * env
       );
     }
-    writeRibbonPoints(branchA, branchAPts, 0.022, true);
+    writeRibbonPoints(branchA, branchAPts, 0.020, true);
 
     // Forked Branch B splitting down toward the hammer head corner
-    const forkBIdx = 11 + Math.floor(nextRand() * 3);
+    const forkBIdx = 10 + Math.floor(nextRand() * 4);
     forkBFrac = forkBIdx / (mainPts.length - 1);
     const startB = mainPts[forkBIdx];
-    const endBX = (nextRand() > 0.5 ? 1 : -1) * 0.78;
+    const endBX = (nextRand() > 0.5 ? 1 : -1) * 0.72;
     const endBY = 2.08;
-    const endBZ = (nextRand() - 0.5) * 0.45;
+    const endBZ = (nextRand() - 0.5) * 0.42;
     for (let i = 0; i < branchBPts.length; i++) {
       const u = i / (branchBPts.length - 1);
       const env = Math.sin(u * Math.PI);
       branchBPts[i].set(
-        THREE.MathUtils.lerp(startB.x, endBX, u) + (nextRand() - 0.5) * 0.42 * env,
+        THREE.MathUtils.lerp(startB.x, endBX, u) + (nextRand() - 0.5) * 0.34 * env,
         THREE.MathUtils.lerp(startB.y, endBY, u),
-        THREE.MathUtils.lerp(startB.z, endBZ, u) + (nextRand() - 0.5) * 0.42 * env
+        THREE.MathUtils.lerp(startB.z, endBZ, u) + (nextRand() - 0.5) * 0.34 * env
       );
     }
-    writeRibbonPoints(branchB, branchBPts, 0.024, true);
+    writeRibbonPoints(branchB, branchBPts, 0.022, true);
 
     // Crackling surface arc wrapping around the Uru head!
     for (let i = 0; i < arcPts.length; i++) {
@@ -1466,6 +1547,19 @@ function createMjolnirWithMound(isMobile = false) {
     impactSpriteMat.opacity = impactFlash * 0.95;
     const s = 0.65 + impactFlash * 1.75;
     impactSprite.scale.set(s, s, 1);
+
+    // Gently billow the storm cloud puffs & illuminate the cloud belly from within!
+    darkCloudPuffs.forEach((sp) => {
+      const ph = sp.userData.phase;
+      sp.position.x = sp.userData.baseX + Math.sin(t * 0.7 + ph) * 0.07;
+      sp.position.y = sp.userData.baseY + Math.cos(t * 0.9 + ph) * 0.04;
+    });
+    // Pre-strike charge buildup inside the cloud (0.42..0.68s) -> blazing bright during bolt & impact!
+    const preCharge = localT >= 0.42 && localT < 0.68 ? ((localT - 0.42) / 0.26) * 0.48 : 0.0;
+    const cloudCharge = Math.max(0.12, preCharge, mainOpacity * 0.88, impactFlash * 0.98);
+    cloudGlowMats[0].opacity = cloudCharge * 0.95;
+    cloudGlowMats[1].opacity = cloudCharge * 0.65;
+    cloudGlowMats[2].opacity = cloudCharge * 0.65;
 
     uruMat.emissiveIntensity = 0.36 + impactFlash * 1.95;
     return impactFlash;
@@ -2868,13 +2962,13 @@ export class ChainHub3D {
 
   _positionMjolnirForViewport() {
     if (!this.mjolnirGroup || !this._evalSeabedHeight) return;
-    // On portrait mobile (390px), pull Mjölnir cleanly inside the vertical frame alongside the Iron Man mask!
-    const mjX = this.isMobile ? -1.95 : -3.15;
-    const mjZ = this.isMobile ? 0.55 : 1.25;
+    // On portrait mobile (390px), pull Mjölnir + storm cloud cleanly inside the vertical frame!
+    const mjX = this.isMobile ? -2.05 : -3.15;
+    const mjZ = this.isMobile ? 0.68 : 1.25;
     const mjY = this._evalSeabedHeight(mjX, mjZ) - 0.12;
     this.mjolnirGroup.position.set(mjX, mjY, mjZ);
     this.mjolnirGroup.rotation.y = this.isMobile ? 0.72 : 0.88;
-    this.mjolnirGroup.scale.setScalar(this.isMobile ? 0.96 : 1.06);
+    this.mjolnirGroup.scale.setScalar(this.isMobile ? 0.94 : 1.06);
   }
 
   resize() {
