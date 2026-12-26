@@ -614,20 +614,50 @@
                   </div>
 
                   <div class="more-gallery-block">
-                    <p class="more-gallery-lead">
-                      С ним я выиграл множество всероссийских соревнований, даже успел съездить на
-                      международные)
-                    </p>
-                    <div class="more-trio">
-                      <figure class="more-photo more-photo--wide">
-                        <img src="./images/more/sailing-intl-1.jpg" alt="Соревнования — 1" loading="lazy" />
-                      </figure>
-                      <figure class="more-photo more-photo--wide">
-                        <img src="./images/more/sailing-intl-2.jpg" alt="Соревнования — 2" loading="lazy" />
-                      </figure>
-                      <figure class="more-photo more-photo--wide">
-                        <img src="./images/more/sailing-intl-3.jpg" alt="Соревнования — 3" loading="lazy" />
-                      </figure>
+                    <div class="glide-gallery-head">
+                      <p class="more-gallery-lead">
+                        С ним я выиграл множество всероссийских соревнований, даже успел съездить на
+                        международные)
+                      </p>
+                      <div class="glide-gallery-controls">
+                        <span class="glide-gallery-hint">ВОДИ МЫШКОЙ ↔</span>
+                        <button type="button" class="glide-nav-btn" data-glide-dir="-1" aria-label="Листать влево">←</button>
+                        <button type="button" class="glide-nav-btn" data-glide-dir="1" aria-label="Листать вправо">→</button>
+                      </div>
+                    </div>
+
+                    <div class="sailing-glide" id="sailing-glide-gallery">
+                      <div class="sailing-glide__viewport" id="sailing-glide-viewport">
+                        <div class="sailing-glide__track" id="sailing-glide-track">
+                          <figure class="glide-card">
+                            <img src="./images/more/sailing-intl-1.jpg" alt="Соревнования — 1" loading="lazy" draggable="false" />
+                          </figure>
+                          <figure class="glide-card">
+                            <img src="./images/more/sailing-intl-2.jpg" alt="Соревнования — 2" loading="lazy" draggable="false" />
+                          </figure>
+                          <figure class="glide-card">
+                            <img src="./images/more/sailing-intl-3.jpg" alt="Соревнования — 3" loading="lazy" draggable="false" />
+                          </figure>
+                          <figure class="glide-card">
+                            <img src="./images/more/sailing-intl-4.jpg" alt="Соревнования — 4" loading="lazy" draggable="false" />
+                          </figure>
+                          <figure class="glide-card">
+                            <img src="./images/more/sailing-intl-5.jpg" alt="Соревнования — 5" loading="lazy" draggable="false" />
+                          </figure>
+                          <figure class="glide-card">
+                            <img src="./images/more/sailing-intl-6.jpg" alt="Соревнования — 6" loading="lazy" draggable="false" />
+                          </figure>
+                          <figure class="glide-card">
+                            <img src="./images/more/sailing-intl-7.jpg" alt="Соревнования — 7" loading="lazy" draggable="false" />
+                          </figure>
+                          <figure class="glide-card">
+                            <img src="./images/more/sailing-intl-8.jpg" alt="Соревнования — 8" loading="lazy" draggable="false" />
+                          </figure>
+                        </div>
+                      </div>
+                      <div class="sailing-glide__progress" aria-hidden="true">
+                        <div class="sailing-glide__bar" id="sailing-glide-bar"></div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -754,7 +784,7 @@
                 <h2 class="ach-title">СОТРУДНИЧЕСТВО <span class="accent-sky">&amp; ОБЩЕНИЕ</span></h2>
                 <p class="story-lead">
                   Я открыт к общению, идеям и предложениям. Поэтому, если вам в голову взбредёт
-                  доплыть до Карибов и посмотреть пиратов — пишите в ВК)
+                  доплыть до Карибов и посмотреть пиратов — пишите)
                 </p>
               </div>
 
@@ -803,6 +833,33 @@
                   <strong class="collab-card__title">THREADS* ↗</strong>
                   <span class="collab-card__handle">@bartosh_mark</span>
                 </a>
+              </div>
+
+              <div class="collab-more-action">
+                <button
+                  type="button"
+                  class="more-btn"
+                  data-toggle-more="collab-more"
+                  aria-expanded="false"
+                >
+                  <span>Подробнее</span>
+                  <span class="more-btn__arrow" aria-hidden="true">↓</span>
+                </button>
+              </div>
+
+              <!-- Expandable "Подробнее" for Collaboration -->
+              <div class="more-drawer" id="collab-more" hidden>
+                <div class="more-row">
+                  <div class="more-row__text">
+                    <p>
+                      Я всегда открыт к новым идеям и предложениям. Всегда рад критике, не против
+                      коллабораций 💪
+                    </p>
+                  </div>
+                  <figure class="more-photo">
+                    <img src="./images/more/collab-more.jpg" alt="Марк Бартош — сотрудничество" loading="lazy" />
+                  </figure>
+                </div>
               </div>
 
               <p class="legal-meta-note legal-meta-note--modal">

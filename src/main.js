@@ -470,7 +470,7 @@ function boot() {
     openChapter(nextId);
   };
 
-  // Expandable "Подробнее" drawers inside About and Sailing
+  // Expandable "Подробнее" drawers inside About, Sailing and Collaboration
   document.querySelectorAll('[data-toggle-more]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetId = btn.dataset.toggleMore;
@@ -481,6 +481,9 @@ function boot() {
       btn.setAttribute('aria-expanded', String(!isOpen));
       btn.querySelector('span').textContent = isOpen ? 'Подробнее' : 'Свернуть';
       if (!isOpen) {
+        if (targetId === 'sailing-more') {
+          window.dispatchEvent(new CustomEvent('sailing-glide-refresh'));
+        }
         // Scroll STRICTLY inside #chapter-modal-scroll (NEVER scrollIntoView, which pushes iOS header offscreen!)
         setTimeout(() => {
           const targetTop = Math.max(0, drawer.offsetTop - 20);
@@ -489,6 +492,135 @@ function boot() {
       }
     });
   });
+
+  // =========================================================================
+  // 4B. INTERACTIVE MOUSE-GLIDE & DRAG HORIZONTAL GALLERY IN SAILING -> ПОДРОБНЕЕ
+  // =========================================================================
+  const glideViewport = document.getElementById('sailing-glide-viewport');
+  const glideTrack = document.getElementById('sailing-glide-track');
+  const glideBar = document.getElementById('sailing-glide-bar');
+
+  if (glideViewport && glideTrack) {
+    let maxOffset = 0;
+    let currentX = 0;
+    let targetX = 0;
+    let currentSkew = 0;
+    let rafId = null;
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartTarget = 0;
+
+    const recalcGlide = () => {
+      maxOffset = Math.max(0, glideTrack.scrollWidth - glideViewport.clientWidth);
+      targetX = Math.max(0, Math.min(maxOffset, targetX));
+      currentX = Math.max(0, Math.min(maxOffset, currentX));
+      updateProgressBar(isTouchMobile ? glideViewport.scrollLeft : currentX);
+    };
+
+    const updateProgressBar = (pos) => {
+      if (!glideBar) return;
+      const maxVal = isTouchMobile
+        ? Math.max(1, glideViewport.scrollWidth - glideViewport.clientWidth)
+        : Math.max(1, maxOffset);
+      const frac = Math.max(0, Math.min(1, pos / maxVal));
+      // Bar width is 18%, so translate 0% -> 455% spans the full track cleanly
+      glideBar.style.transform = `translateX(${(frac * 455).toFixed(1)}%)`;
+    };
+
+    const tickGlide = () => {
+      const diff = targetX - currentX;
+      currentX += diff * 0.085;
+      const velSkew = Math.max(-3.2, Math.min(3.2, -diff * 0.012));
+      currentSkew += (velSkew - currentSkew) * 0.14;
+
+      glideTrack.style.transform = `translate3d(${-currentX.toFixed(2)}px, 0, 0) skewX(${currentSkew.toFixed(2)}deg)`;
+      updateProgressBar(currentX);
+
+      if (Math.abs(diff) > 0.25 || Math.abs(currentSkew) > 0.04) {
+        rafId = requestAnimationFrame(tickGlide);
+      } else {
+        currentX = targetX;
+        currentSkew = 0;
+        glideTrack.style.transform = `translate3d(${-currentX.toFixed(2)}px, 0, 0)`;
+        rafId = null;
+      }
+    };
+
+    const kickGlide = () => {
+      if (!isTouchMobile && !rafId) {
+        rafId = requestAnimationFrame(tickGlide);
+      }
+    };
+
+    // Desktop: smooth Awwwards mouse-glide across the full 8-photo strip!
+    glideViewport.addEventListener('pointermove', (e) => {
+      if (isTouchMobile || e.pointerType === 'touch') return;
+      if (maxOffset <= 0) recalcGlide();
+      if (maxOffset <= 0) return;
+
+      if (dragging) {
+        const dx = e.clientX - dragStartX;
+        targetX = Math.max(0, Math.min(maxOffset, dragStartTarget - dx * 1.35));
+        kickGlide();
+        return;
+      }
+
+      const rect = glideViewport.getBoundingClientRect();
+      if (!rect.width) return;
+      // 10% comfortable margin on both left & right edges so you effortlessly reach photo #1 and photo #8
+      const norm = (e.clientX - rect.left) / rect.width;
+      const clamped = Math.max(0, Math.min(1, (norm - 0.1) / 0.8));
+      targetX = clamped * maxOffset;
+      kickGlide();
+    });
+
+    glideViewport.addEventListener('pointerdown', (e) => {
+      if (isTouchMobile || e.pointerType === 'touch') return;
+      dragging = true;
+      dragStartX = e.clientX;
+      dragStartTarget = targetX;
+      glideViewport.classList.add('is-dragging');
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!dragging) return;
+      dragging = false;
+      glideViewport.classList.remove('is-dragging');
+    });
+
+    // Mobile: native 120Hz swipe synced with progress bar
+    glideViewport.addEventListener(
+      'scroll',
+      () => {
+        if (isTouchMobile) updateProgressBar(glideViewport.scrollLeft);
+      },
+      { passive: true }
+    );
+
+    // Arrow buttons (work smoothly on both Desktop & Mobile!)
+    document.querySelectorAll('[data-glide-dir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        recalcGlide();
+        const dir = Number(btn.dataset.glideDir) || 1;
+        const step = Math.max(320, glideViewport.clientWidth * 0.58);
+        if (isTouchMobile) {
+          glideViewport.scrollBy({ left: dir * step, behavior: 'smooth' });
+        } else {
+          targetX = Math.max(0, Math.min(maxOffset, targetX + dir * step));
+          kickGlide();
+        }
+      });
+    });
+
+    glideTrack.querySelectorAll('img').forEach((img) => {
+      img.addEventListener('load', recalcGlide);
+    });
+    window.addEventListener('resize', recalcGlide);
+    window.addEventListener('sailing-glide-refresh', () => {
+      setTimeout(recalcGlide, 40);
+      setTimeout(recalcGlide, 260);
+    });
+  }
 
   document.querySelectorAll('[data-close-modal]').forEach((el) => {
     el.addEventListener('click', closeChapter);

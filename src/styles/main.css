@@ -1311,10 +1311,151 @@ html.is-modal-open body {
   gap: 20px;
 }
 
-.more-trio {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
+.glide-gallery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.glide-gallery-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.glide-gallery-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: rgba(104, 198, 255, 0.78);
+  text-transform: uppercase;
+}
+
+.glide-nav-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(180, 228, 255, 0.24);
+  background: rgba(12, 24, 42, 0.55);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.18s ease;
+}
+.glide-nav-btn:hover {
+  border-color: var(--sky);
+  background: rgba(104, 198, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+.sailing-glide {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sailing-glide__viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: 10px 0 14px;
+  cursor: grab;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+}
+.sailing-glide__viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.sailing-glide__track {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  width: max-content;
+  padding: 0 24px;
+  will-change: transform;
+}
+
+.glide-card {
+  flex: 0 0 auto;
+  height: clamp(300px, 46vh, 430px);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(180, 228, 255, 0.2);
+  background: rgba(4, 8, 15, 0.65);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.48);
+  transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
+}
+
+.glide-card:hover {
+  border-color: rgba(104, 198, 255, 0.62);
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.62), 0 0 28px rgba(104, 198, 255, 0.14);
+}
+
+.glide-card img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.sailing-glide__progress {
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(245, 245, 242, 0.12);
+  overflow: hidden;
+}
+
+.sailing-glide__bar {
+  width: 18%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sky), #b8e6ff);
+  transform: translateX(0);
+  will-change: transform;
+}
+
+.collab-more-action {
+  margin-top: 26px;
+}
+
+@media (max-width: 767px) {
+  .glide-gallery-hint {
+    display: none;
+  }
+  .sailing-glide__viewport {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    cursor: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .sailing-glide__viewport::-webkit-scrollbar {
+    display: none;
+  }
+  .sailing-glide__track {
+    gap: 14px;
+    padding: 0 4px;
+    transform: none !important;
+  }
+  .glide-card {
+    height: 300px;
+    scroll-snap-align: start;
+  }
 }
 
 @media (min-width: 820px) {
