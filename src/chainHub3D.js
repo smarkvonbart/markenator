@@ -245,9 +245,9 @@ function createGlassScratchTexture() {
   return tex;
 }
 
-// Weathered RUSTY / CAST-IRON / PATINA plate texture generator (supports varied weights & finishes!)
-function createRustyPlateTextures(weightLabel = '20 KG', variant = 'rust', seed = 42065) {
-  const size = 1024;
+// Weathered RUSTY / CAST-IRON / PATINA plate texture generator (supports varied weights, finishes & lightweight mobile size!)
+function createRustyPlateTextures(weightLabel = '20 KG', variant = 'rust', seed = 42065, size = 1024) {
+  const sc = size / 1024;
   const rand = mulberry32(seed);
 
   const colC = document.createElement('canvas');
@@ -297,12 +297,13 @@ function createRustyPlateTextures(weightLabel = '20 KG', variant = 'rust', seed 
   rctx.fillStyle = '#929292';
   rctx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 660; i++) {
+  const blobCount = Math.round(660 * (0.55 + sc * 0.45));
+  for (let i = 0; i < blobCount; i++) {
     const ang = rand() * Math.PI * 2;
     const rad = Math.pow(rand(), 0.72) * size * 0.48;
     const px = cx + Math.cos(ang) * rad;
     const py = cy + Math.sin(ang) * rad;
-    const blobR = 8 + rand() * 58;
+    const blobR = (8 + rand() * 58) * sc;
 
     const rustTone = rand();
     let r, g, b, a;
@@ -360,10 +361,11 @@ function createRustyPlateTextures(weightLabel = '20 KG', variant = 'rust', seed 
     rctx.fill();
   }
 
-  for (let i = 0; i < 4800; i++) {
+  const speckCount = Math.round(4800 * sc * sc);
+  for (let i = 0; i < speckCount; i++) {
     const px = rand() * size;
     const py = rand() * size;
-    const sz = 1 + rand() * 2.5;
+    const sz = (1 + rand() * 2.5) * Math.max(0.7, sc);
     bctx.fillStyle = rand() > 0.5 ? 'rgba(215,215,215,0.28)' : 'rgba(22,22,22,0.4)';
     bctx.fillRect(px, py, sz, sz);
   }
@@ -400,10 +402,13 @@ function createRustyPlateTextures(weightLabel = '20 KG', variant = 'rust', seed 
   };
 
   const rText = size * 0.31;
-  drawArcText(ctx, 'MARKENATOR', rText, -Math.PI / 2, 0.175, 'rgba(225, 195, 168, 0.56)', '700 48px Oswald, sans-serif');
-  drawArcText(ctx, 'IRON · 420', rText, Math.PI / 2, -0.17, 'rgba(182, 134, 96, 0.52)', '700 42px Oswald, sans-serif');
-  drawArcText(bctx, 'MARKENATOR', rText, -Math.PI / 2, 0.175, '#ffffff', '700 48px Oswald, sans-serif');
-  drawArcText(bctx, 'IRON · 420', rText, Math.PI / 2, -0.17, '#ffffff', '700 42px Oswald, sans-serif');
+  const fBig = Math.round(48 * sc);
+  const fMid = Math.round(42 * sc);
+  const fKg = Math.round(66 * sc);
+  drawArcText(ctx, 'MARKENATOR', rText, -Math.PI / 2, 0.175, 'rgba(225, 195, 168, 0.56)', `700 ${fBig}px Oswald, sans-serif`);
+  drawArcText(ctx, 'IRON · 420', rText, Math.PI / 2, -0.17, 'rgba(182, 134, 96, 0.52)', `700 ${fMid}px Oswald, sans-serif`);
+  drawArcText(bctx, 'MARKENATOR', rText, -Math.PI / 2, 0.175, '#ffffff', `700 ${fBig}px Oswald, sans-serif`);
+  drawArcText(bctx, 'IRON · 420', rText, Math.PI / 2, -0.17, '#ffffff', `700 ${fMid}px Oswald, sans-serif`);
 
   [0, Math.PI].forEach((ang) => {
     const x = cx + Math.cos(ang) * rText;
@@ -416,7 +421,7 @@ function createRustyPlateTextures(weightLabel = '20 KG', variant = 'rust', seed 
       c.translate(x, y);
       c.rotate(ang + Math.PI / 2);
       c.fillStyle = col;
-      c.font = '700 66px Oswald, sans-serif';
+      c.font = `700 ${fKg}px Oswald, sans-serif`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText(weightLabel, 0, 0);
@@ -926,8 +931,7 @@ function createUnderwaterPostMaterial(sceneTex) {
 // MJÖLNIR (THOR'S HAMMER) + DYNAMIC ELECTRIC LIGHTNING + RUSTY IRON MAN MASK
 // + HEX CAST-IRON GYM DUMBBELLS FOR THE GOLDEN TREASURE SEABED!
 // ============================================================================
-function createMjolnirTextures() {
-  const size = 512;
+function createMjolnirTextures(size = 512) {
   const rand = mulberry32(73319);
 
   const colC = document.createElement('canvas');
@@ -973,8 +977,17 @@ function createMjolnirTextures() {
     bctx.fill();
   }
 
+  const sc = size / 512;
+  ctx.save();
+  bctx.save();
+  ectx.save();
+  ctx.scale(sc, sc);
+  bctx.scale(sc, sc);
+  ectx.scale(sc, sc);
+
   // Engraved Asgardian Celtic border frame + glowing electric runes
   const pad = 42;
+  const refSize = 512;
   [
     [ctx, 'rgba(205, 224, 240, 0.55)', 6],
     [bctx, '#ffffff', 9],
@@ -982,13 +995,13 @@ function createMjolnirTextures() {
   ].forEach(([c, col, lw]) => {
     c.strokeStyle = col;
     c.lineWidth = lw;
-    c.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
-    c.strokeRect(pad + 18, pad + 18, size - (pad + 18) * 2, size - (pad + 18) * 2);
+    c.strokeRect(pad, pad, refSize - pad * 2, refSize - pad * 2);
+    c.strokeRect(pad + 18, pad + 18, refSize - (pad + 18) * 2, refSize - (pad + 18) * 2);
   });
 
   // Central Asgardian Triquetra / Nordic knotwork emblem
-  const cx = size * 0.5;
-  const cy = size * 0.5;
+  const cx = refSize * 0.5;
+  const cy = refSize * 0.5;
   const drawEmblem = (c, col, lw) => {
     c.save();
     c.strokeStyle = col;
@@ -1030,6 +1043,9 @@ function createMjolnirTextures() {
   drawEmblem(ctx, 'rgba(218, 236, 250, 0.72)', 6);
   drawEmblem(bctx, '#ffffff', 9);
   drawEmblem(ectx, '#5ce2ff', 5);
+  ctx.restore();
+  bctx.restore();
+  ectx.restore();
 
   const map = new THREE.CanvasTexture(colC);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -1041,11 +1057,11 @@ function createMjolnirTextures() {
   return { map, bumpMap, emissiveMap };
 }
 
-function createMjolnirWithMound() {
+function createMjolnirWithMound(isMobile = false) {
   const root = new THREE.Group();
 
   // 1. Tall dramatic volcanic/seabed rock & coin mound pedestal elevating Mjölnir cleanly above foreground plates!
-  const moundGeo = new THREE.ConeGeometry(2.15, 1.95, 22, 6);
+  const moundGeo = new THREE.ConeGeometry(2.15, 1.95, isMobile ? 16 : 22, isMobile ? 4 : 6);
   const mp = moundGeo.attributes.position;
   const mRand = mulberry32(31415);
   for (let i = 0; i < mp.count; i++) {
@@ -1075,7 +1091,7 @@ function createMjolnirWithMound() {
   hammerGroup.rotation.x = 0.08;
   root.add(hammerGroup);
 
-  const uruTex = createMjolnirTextures();
+  const uruTex = createMjolnirTextures(isMobile ? 256 : 512);
   const uruMat = new THREE.MeshStandardMaterial({
     map: uruTex.map,
     bumpMap: uruTex.bumpMap,
@@ -1269,7 +1285,10 @@ function createMjolnirWithMound() {
   const branchBPts = Array.from({ length: 11 }, () => new THREE.Vector3());
   const arcPts = Array.from({ length: 13 }, () => new THREE.Vector3());
 
-  let lastJagTime = -10;
+  let forkAFrac = 0.45;
+  let forkBFrac = 0.70;
+  let lastCycleIdx = -1;
+  let lastImpactJag = -10;
   let boltSeed = 4201;
   const nextRand = () => {
     boltSeed = (boltSeed * 1664525 + 1013904223) >>> 0;
@@ -1281,44 +1300,46 @@ function createMjolnirWithMound() {
     const tipY = 4.05;
     const tipZ = 0.14;
     const topY = 12.6;
-    const topX = tipX + (nextRand() - 0.5) * 1.2;
-    const topZ = tipZ + (nextRand() - 0.5) * 0.9;
+    const topX = tipX + (nextRand() - 0.5) * 1.15;
+    const topZ = tipZ + (nextRand() - 0.5) * 0.85;
 
-    // Main jagged vertical bolt striking straight down from abyssal sky into Mjölnir's pommel!
+    // Main jagged vertical bolt descending from top sky -> Mjölnir's pommel!
     let driftX = 0;
     let driftZ = 0;
     for (let i = 0; i < mainPts.length; i++) {
       const u = i / (mainPts.length - 1); // 0 = top sky, 1 = pommel tip
       const env = Math.sin(u * Math.PI);
-      driftX = driftX * 0.42 + (nextRand() - 0.5) * 1.15;
-      driftZ = driftZ * 0.42 + (nextRand() - 0.5) * 0.85;
+      driftX = driftX * 0.42 + (nextRand() - 0.5) * 1.12;
+      driftZ = driftZ * 0.42 + (nextRand() - 0.5) * 0.82;
       const x = THREE.MathUtils.lerp(topX, tipX, u) + driftX * env;
       const y = THREE.MathUtils.lerp(topY, tipY, u);
       const z = THREE.MathUtils.lerp(topZ, tipZ, u) + driftZ * env;
       mainPts[i].set(x, y, z);
     }
-    writeRibbonPoints(mainCore, mainPts, 0.032, true);
-    writeRibbonPoints(mainHalo, mainPts, 0.125, true);
+    writeRibbonPoints(mainCore, mainPts, 0.034, true);
+    writeRibbonPoints(mainHalo, mainPts, 0.13, true);
 
     // Forked Branch A splitting mid-air outward left
-    const forkAIdx = 6 + Math.floor(nextRand() * 5);
+    const forkAIdx = 6 + Math.floor(nextRand() * 4);
+    forkAFrac = forkAIdx / (mainPts.length - 1);
     const startA = mainPts[forkAIdx];
-    const endAX = startA.x - 1.0 - nextRand() * 1.1;
-    const endAY = startA.y - 2.1 - nextRand() * 1.2;
-    const endAZ = startA.z + (nextRand() - 0.5) * 1.2;
+    const endAX = startA.x - 0.95 - nextRand() * 1.05;
+    const endAY = startA.y - 2.0 - nextRand() * 1.15;
+    const endAZ = startA.z + (nextRand() - 0.5) * 1.1;
     for (let i = 0; i < branchAPts.length; i++) {
       const u = i / (branchAPts.length - 1);
       const env = Math.sin(u * Math.PI);
       branchAPts[i].set(
-        THREE.MathUtils.lerp(startA.x, endAX, u) + (nextRand() - 0.5) * 0.55 * env,
-        THREE.MathUtils.lerp(startA.y, endAY, u) + (nextRand() - 0.5) * 0.25 * env,
-        THREE.MathUtils.lerp(startA.z, endAZ, u) + (nextRand() - 0.5) * 0.55 * env
+        THREE.MathUtils.lerp(startA.x, endAX, u) + (nextRand() - 0.5) * 0.52 * env,
+        THREE.MathUtils.lerp(startA.y, endAY, u) + (nextRand() - 0.5) * 0.24 * env,
+        THREE.MathUtils.lerp(startA.z, endAZ, u) + (nextRand() - 0.5) * 0.52 * env
       );
     }
     writeRibbonPoints(branchA, branchAPts, 0.022, true);
 
     // Forked Branch B splitting down toward the hammer head corner
-    const forkBIdx = 11 + Math.floor(nextRand() * 4);
+    const forkBIdx = 11 + Math.floor(nextRand() * 3);
+    forkBFrac = forkBIdx / (mainPts.length - 1);
     const startB = mainPts[forkBIdx];
     const endBX = (nextRand() > 0.5 ? 1 : -1) * 0.78;
     const endBY = 2.08;
@@ -1327,9 +1348,9 @@ function createMjolnirWithMound() {
       const u = i / (branchBPts.length - 1);
       const env = Math.sin(u * Math.PI);
       branchBPts[i].set(
-        THREE.MathUtils.lerp(startB.x, endBX, u) + (nextRand() - 0.5) * 0.45 * env,
+        THREE.MathUtils.lerp(startB.x, endBX, u) + (nextRand() - 0.5) * 0.42 * env,
         THREE.MathUtils.lerp(startB.y, endBY, u),
-        THREE.MathUtils.lerp(startB.z, endBZ, u) + (nextRand() - 0.5) * 0.45 * env
+        THREE.MathUtils.lerp(startB.z, endBZ, u) + (nextRand() - 0.5) * 0.42 * env
       );
     }
     writeRibbonPoints(branchB, branchBPts, 0.024, true);
@@ -1349,36 +1370,105 @@ function createMjolnirWithMound() {
 
   regenerateBolts();
 
+  // PROGRESSIVE TOP-TO-BOTTOM LIGHTNING STRIKE ANIMATION:
+  // 1) Calm pause (0.00..0.68s) -> bolt hidden, runes softly hum
+  // 2) Leader appears at top & races down segment-by-segment into Mjölnir (0.68..1.02s)
+  // 3) Direct impact flash + double-crackle + hammer arcs (1.02..1.48s)
+  // 4) Clean decay & afterglow fade (1.48..1.88s) -> repeats every 2.25s!
+  const PERIOD = 2.25;
   const updateLightning = (t) => {
-    // Dramatic living Thor lightning cadence: frequent crisp multi-flicker strikes + crackling residual charge
-    const cycle = (t * 0.78) % 1.0;
-    const strikePulse =
-      cycle < 0.38
-        ? 0.85 + 0.15 * Math.sin(t * 58.0)
-        : cycle < 0.52
-          ? 0.18
-          : cycle < 0.76
-            ? 0.92 + 0.08 * Math.cos(t * 64.0)
-            : 0.42 + 0.28 * Math.sin(t * 24.0);
+    const cycleIdx = Math.floor(t / PERIOD);
+    const localT = t - cycleIdx * PERIOD;
 
-    if (t - lastJagTime > 0.075) {
-      lastJagTime = t;
+    if (cycleIdx !== lastCycleIdx) {
+      lastCycleIdx = cycleIdx;
       regenerateBolts();
     }
 
-    mainCore.mat.opacity = THREE.MathUtils.clamp(strikePulse, 0.22, 1.0);
-    mainHalo.mat.opacity = THREE.MathUtils.clamp(strikePulse * 0.74, 0.12, 0.8);
-    branchA.mat.opacity = strikePulse > 0.55 ? strikePulse * 0.88 : 0.0;
-    branchB.mat.opacity = strikePulse > 0.42 ? strikePulse * 0.84 : 0.15;
-    surfaceArc.mat.opacity = 0.48 + strikePulse * 0.52;
+    let mainDrawSegs = 0;
+    let branchADrawSegs = 0;
+    let branchBDrawSegs = 0;
+    let mainOpacity = 0;
+    let branchOpacity = 0;
+    let arcOpacity = 0;
+    let impactFlash = 0;
 
-    impactSpriteMat.opacity = 0.45 + strikePulse * 0.55;
-    const s = 1.25 + strikePulse * 1.05;
+    if (localT < 0.68) {
+      mainDrawSegs = 0;
+    } else if (localT < 1.02) {
+      // PHASE 1: Bolt appears overhead & travels down into Mjölnir!
+      const p = (localT - 0.68) / 0.34;
+      const eased = p * p * (3 - 2 * p);
+      mainDrawSegs = Math.max(1, Math.ceil(eased * mainCore.segments));
+      mainOpacity = 0.72 + eased * 0.28;
+
+      if (eased > forkAFrac) {
+        const bp = THREE.MathUtils.clamp((eased - forkAFrac) / 0.28, 0, 1);
+        branchADrawSegs = Math.ceil(bp * branchA.segments);
+        branchOpacity = 0.78;
+      }
+      if (eased > forkBFrac) {
+        const bp = THREE.MathUtils.clamp((eased - forkBFrac) / 0.24, 0, 1);
+        branchBDrawSegs = Math.ceil(bp * branchB.segments);
+        branchOpacity = 0.85;
+      }
+      impactFlash = THREE.MathUtils.smoothstep(eased, 0.82, 1.0) * 0.85;
+      arcOpacity = impactFlash * 0.7;
+    } else if (localT < 1.48) {
+      // PHASE 2: Direct impact on Mjölnir! Crisp double-strike flash + crackling surface arcs!
+      const impP = (localT - 1.02) / 0.46;
+      if (t - lastImpactJag > 0.11) {
+        lastImpactJag = t;
+        for (let i = 0; i < arcPts.length; i++) {
+          const u = i / (arcPts.length - 1);
+          const ang = u * Math.PI * 1.4 + nextRand() * 0.4;
+          arcPts[i].set(
+            Math.cos(ang) * (0.94 + (nextRand() - 0.5) * 0.24),
+            1.84 + (nextRand() - 0.5) * 0.65,
+            Math.sin(ang) * (0.66 + (nextRand() - 0.5) * 0.24)
+          );
+        }
+        writeRibbonPoints(surfaceArc, arcPts, 0.024, false);
+      }
+      const doubleFlicker = impP < 0.36 ? 1.0 : impP < 0.52 ? 0.32 : 0.96 - (impP - 0.52) * 0.35;
+      mainDrawSegs = mainCore.segments;
+      branchADrawSegs = branchA.segments;
+      branchBDrawSegs = branchB.segments;
+      mainOpacity = doubleFlicker;
+      branchOpacity = doubleFlicker * 0.9;
+      arcOpacity = 0.65 + doubleFlicker * 0.35;
+      impactFlash = doubleFlicker;
+    } else if (localT < 1.88) {
+      // PHASE 3: Rapid natural decay + residual sparks on the hammer head
+      const fade = 1.0 - (localT - 1.48) / 0.40;
+      const smoothFade = fade * fade;
+      mainDrawSegs = mainCore.segments;
+      branchADrawSegs = branchA.segments;
+      branchBDrawSegs = branchB.segments;
+      mainOpacity = smoothFade * 0.78;
+      branchOpacity = smoothFade * 0.55;
+      arcOpacity = smoothFade * 0.85;
+      impactFlash = smoothFade * 0.65;
+    }
+
+    mainCore.geo.setDrawRange(0, mainDrawSegs * 12);
+    mainHalo.geo.setDrawRange(0, mainDrawSegs * 12);
+    branchA.geo.setDrawRange(0, branchADrawSegs * 12);
+    branchB.geo.setDrawRange(0, branchBDrawSegs * 12);
+    surfaceArc.geo.setDrawRange(0, arcOpacity > 0.02 ? surfaceArc.segments * 12 : 0);
+
+    mainCore.mat.opacity = mainOpacity;
+    mainHalo.mat.opacity = mainOpacity * 0.72;
+    branchA.mat.opacity = branchOpacity;
+    branchB.mat.opacity = branchOpacity;
+    surfaceArc.mat.opacity = arcOpacity;
+
+    impactSpriteMat.opacity = impactFlash * 0.95;
+    const s = 0.65 + impactFlash * 1.75;
     impactSprite.scale.set(s, s, 1);
 
-    // Pulse engraved runes on Mjölnir in sync with lightning!
-    uruMat.emissiveIntensity = 0.45 + strikePulse * 1.45;
-    return strikePulse;
+    uruMat.emissiveIntensity = 0.36 + impactFlash * 1.95;
+    return impactFlash;
   };
 
   root.userData = { updateLightning };
@@ -1388,8 +1478,7 @@ function createMjolnirWithMound() {
 // ============================================================================
 // WEATHERED & RUSTY IRON MAN HELMET MASK HALF-BURIED IN THE GOLD COINS!
 // ============================================================================
-function createRustyArmorTexture(baseHex, accentHex, seed = 3000) {
-  const size = 512;
+function createRustyArmorTexture(baseHex, accentHex, seed = 3000, size = 512) {
   const rand = mulberry32(seed);
   const colC = document.createElement('canvas');
   colC.width = colC.height = size;
@@ -1485,11 +1574,12 @@ function createRustyArmorTexture(baseHex, accentHex, seed = 3000) {
   return { map, bumpMap };
 }
 
-function createRustyIronManMask() {
+function createRustyIronManMask(isMobile = false) {
   const root = new THREE.Group();
 
-  const redTex = createRustyArmorTexture('#631410', 'rgba(180, 155, 130, 0.42)', 3001);
-  const goldTex = createRustyArmorTexture('#7d5a24', 'rgba(205, 168, 108, 0.44)', 3002);
+  const texSz = isMobile ? 256 : 512;
+  const redTex = createRustyArmorTexture('#631410', 'rgba(180, 155, 130, 0.42)', 3001, texSz);
+  const goldTex = createRustyArmorTexture('#7d5a24', 'rgba(205, 168, 108, 0.44)', 3002, texSz);
 
   const redArmorMat = new THREE.MeshStandardMaterial({
     map: redTex.map,
@@ -1734,12 +1824,9 @@ function createRustyIronManMask() {
 }
 
 // ============================================================================
-// CLASSIC CAST-IRON HEX GYM DUMBBELLS FOR THE SEABED!
+// CLASSIC CAST-IRON HEX GYM DUMBBELLS FOR THE SEABED (SHARED GEOMETRIES = LIGHTWEIGHT!)
 // ============================================================================
-function createRustyDumbbell(plateTex, scale = 1.0, hexColor = 0x2a2f36) {
-  const group = new THREE.Group();
-
-  // Regular hexagon extruded with crisp bevels for authentic pro gym hex dumbbell silhouette
+function createDumbbellSharedAssets(plateTex) {
   const hexShape = new THREE.Shape();
   const r = 0.34;
   for (let i = 0; i < 6; i++) {
@@ -1761,24 +1848,12 @@ function createRustyDumbbell(plateTex, scale = 1.0, hexColor = 0x2a2f36) {
   bellGeo.center();
   bellGeo.rotateY(Math.PI / 2);
 
-  const bellMat = new THREE.MeshStandardMaterial({
-    color: hexColor,
-    bumpMap: plateTex.bumpMap,
-    bumpScale: 0.028,
-    roughnessMap: plateTex.roughnessMap,
-    metalness: 0.84,
-    roughness: 0.50,
-  });
+  const handleGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.72, 12);
+  handleGeo.rotateZ(Math.PI / 2);
 
-  const leftBell = new THREE.Mesh(bellGeo, bellMat);
-  leftBell.position.set(-0.46, 0, 0);
-  group.add(leftBell);
+  const collarGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.06, 10);
+  collarGeo.rotateZ(Math.PI / 2);
 
-  const rightBell = new THREE.Mesh(bellGeo, bellMat);
-  rightBell.position.set(0.46, 0, 0);
-  group.add(rightBell);
-
-  // Knurled steel ergonomic handle + machined collars
   const handleMat = new THREE.MeshStandardMaterial({
     color: 0x8f9aa6,
     bumpMap: plateTex.bumpMap,
@@ -1786,13 +1861,42 @@ function createRustyDumbbell(plateTex, scale = 1.0, hexColor = 0x2a2f36) {
     metalness: 0.92,
     roughness: 0.28,
   });
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.72, 14), handleMat);
-  handle.rotation.z = Math.PI / 2;
-  group.add(handle);
+  const ironMatDark = new THREE.MeshStandardMaterial({
+    color: 0x2b3038,
+    bumpMap: plateTex.bumpMap,
+    bumpScale: 0.028,
+    roughnessMap: plateTex.roughnessMap,
+    metalness: 0.84,
+    roughness: 0.50,
+  });
+  const ironMatRust = new THREE.MeshStandardMaterial({
+    color: 0x3b2c25,
+    bumpMap: plateTex.bumpMap,
+    bumpScale: 0.028,
+    roughnessMap: plateTex.roughnessMap,
+    metalness: 0.80,
+    roughness: 0.54,
+  });
+
+  return { bellGeo, handleGeo, collarGeo, handleMat, ironMatDark, ironMatRust };
+}
+
+function createRustyDumbbell(shared, scale = 1.0, rusty = false) {
+  const group = new THREE.Group();
+  const bellMat = rusty ? shared.ironMatRust : shared.ironMatDark;
+
+  const leftBell = new THREE.Mesh(shared.bellGeo, bellMat);
+  leftBell.position.set(-0.46, 0, 0);
+  group.add(leftBell);
+
+  const rightBell = new THREE.Mesh(shared.bellGeo, bellMat);
+  rightBell.position.set(0.46, 0, 0);
+  group.add(rightBell);
+
+  group.add(new THREE.Mesh(shared.handleGeo, shared.handleMat));
 
   for (const sx of [-1, 1]) {
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.06, 12), bellMat);
-    collar.rotation.z = Math.PI / 2;
+    const collar = new THREE.Mesh(shared.collarGeo, bellMat);
     collar.position.set(sx * 0.30, 0, 0);
     group.add(collar);
   }
@@ -2022,7 +2126,8 @@ export class ChainHub3D {
     this.sculptureGroup = new THREE.Group();
     this.scene.add(this.sculptureGroup);
 
-    const rustyTex = createRustyPlateTextures();
+    const plateTexSize = this.isMobile ? 512 : 1024;
+    const rustyTex = createRustyPlateTextures('20 KG', 'rust', 42065, plateTexSize);
     const linkGeo = createChainLinkGeometry(this.isMobile);
     const chainMat = new THREE.MeshStandardMaterial({
       color: 0x5c504a,
@@ -2170,9 +2275,9 @@ export class ChainHub3D {
     seabedGroup.add(seabed);
 
     // 4B. THOUSANDS OF 3D GLEAMING GOLD COINS PILED ACROSS THE SEABED (1 single GPU InstancedMesh!)
-    const coinCount = this.isMobile ? 720 : 1850;
+    const coinCount = this.isMobile ? 540 : 1600;
     const coinRand = mulberry32(77720);
-    const coinGeo = new THREE.CylinderGeometry(0.125, 0.125, 0.028, 12);
+    const coinGeo = new THREE.CylinderGeometry(0.125, 0.125, 0.028, this.isMobile ? 10 : 12);
     const coinMat = new THREE.MeshStandardMaterial({
       color: 0xe6b438,
       metalness: 0.92,
@@ -2210,10 +2315,10 @@ export class ChainHub3D {
     seabedGroup.add(coinsMesh);
 
     // 4C. VARIED GYM PLATES (25 KG, 20 KG, 15 KG, 10 KG, 5 KG) IN DIFFERENT NATURAL POSES ON THE COINS!
-    const tex25 = createRustyPlateTextures('25 KG', 'heavyRust', 55101);
-    const tex15 = createRustyPlateTextures('15 KG', 'darkIron', 66202);
-    const tex10 = createRustyPlateTextures('10 KG', 'bronze', 77303);
-    const tex05 = createRustyPlateTextures('5 KG', 'darkIron', 88404);
+    const tex25 = createRustyPlateTextures('25 KG', 'heavyRust', 55101, plateTexSize);
+    const tex15 = createRustyPlateTextures('15 KG', 'darkIron', 66202, plateTexSize);
+    const tex10 = createRustyPlateTextures('10 KG', 'bronze', 77303, plateTexSize);
+    const tex05 = createRustyPlateTextures('5 KG', 'darkIron', 88404, plateTexSize);
 
     const sunkenPlates = [
       { tex: tex25, rim: 0x6b321b, x: -4.8, z: -1.6, yOff: 0.24, rx: 0.34, ry: 0.65, rz: 0.28, s: 0.90 },
@@ -2232,18 +2337,14 @@ export class ChainHub3D {
       seabedGroup.add(p);
     });
 
-    // 4E. MJÖLNIR (THOR'S HAMMER) ON A DARK MOUND ON THE LEFT WITH LIVE ELECTRIC LIGHTNING STRIKES!
-    this.mjolnirGroup = createMjolnirWithMound();
-    const mjX = -3.15;
-    const mjZ = 1.25;
-    const mjY = evalSeabedHeight(mjX, mjZ) - 0.15;
-    this.mjolnirGroup.position.set(mjX, mjY, mjZ);
-    this.mjolnirGroup.rotation.y = 0.88; // Angled heroically toward bottom-seabed camera!
-    this.mjolnirGroup.scale.setScalar(1.06);
+    // 4E. MJÖLNIR (THOR'S HAMMER) ON A DARK MOUND ON THE LEFT WITH PROGRESSIVE TOP-TO-BOTTOM LIGHTNING!
+    this._evalSeabedHeight = evalSeabedHeight;
+    this.mjolnirGroup = createMjolnirWithMound(this.isMobile);
+    this._positionMjolnirForViewport();
     seabedGroup.add(this.mjolnirGroup);
 
     // 4F. WEATHERED RUSTY IRON MAN MASK HALF-BURIED IN THE CENTER GOLD COINS (EXACT SKETCH SPOT!)
-    this.ironManMask = createRustyIronManMask();
+    this.ironManMask = createRustyIronManMask(this.isMobile);
     const imX = 0.85;
     const imZ = 1.15;
     const imY = evalSeabedHeight(imX, imZ) + 0.56;
@@ -2253,18 +2354,19 @@ export class ChainHub3D {
     this.ironManMask.scale.setScalar(1.26);
     seabedGroup.add(this.ironManMask);
 
-    // 4G. 7 HEAVY CAST-IRON HEX GYM DUMBBELLS SCATTERED NATURALLY ACROSS THE COIN SEABED!
+    // 4G. 7 HEAVY CAST-IRON HEX GYM DUMBBELLS (SHARED GEOMETRY = LIGHTWEIGHT!)
+    const dbShared = createDumbbellSharedAssets(rustyTex);
     const dumbbellPlacements = [
-      { x: -0.65, z: 2.35, yOff: 0.28, rx: 0.12, ry: 0.48, rz: 0.14, s: 1.08, col: 0x2a2f36 },
-      { x: 2.35, z: 2.25, yOff: 0.30, rx: -0.16, ry: -0.68, rz: -0.18, s: 1.16, col: 0x3b2c25 },
-      { x: 2.15, z: 0.25, yOff: 0.32, rx: 0.14, ry: 0.92, rz: -0.16, s: 1.14, col: 0x323942 },
-      { x: -1.45, z: 0.35, yOff: 0.32, rx: 0.18, ry: 1.12, rz: 0.24, s: 1.02, col: 0x262c32 },
-      { x: 2.75, z: -0.85, yOff: 0.28, rx: -0.12, ry: 0.25, rz: 0.15, s: 1.18, col: 0x352b24 },
-      { x: -1.10, z: -1.75, yOff: 0.26, rx: 0.22, ry: -0.82, rz: -0.12, s: 0.96, col: 0x2e353d },
-      { x: 0.35, z: 2.95, yOff: 0.26, rx: 0.08, ry: 1.42, rz: -0.16, s: 0.92, col: 0x3f2e24 },
+      { x: -0.65, z: 2.35, yOff: 0.28, rx: 0.12, ry: 0.48, rz: 0.14, s: 1.08, rusty: false },
+      { x: 2.35, z: 2.25, yOff: 0.30, rx: -0.16, ry: -0.68, rz: -0.18, s: 1.16, rusty: true },
+      { x: 2.15, z: 0.25, yOff: 0.32, rx: 0.14, ry: 0.92, rz: -0.16, s: 1.14, rusty: false },
+      { x: -1.45, z: 0.35, yOff: 0.32, rx: 0.18, ry: 1.12, rz: 0.24, s: 1.02, rusty: false },
+      { x: 2.75, z: -0.85, yOff: 0.28, rx: -0.12, ry: 0.25, rz: 0.15, s: 1.18, rusty: true },
+      { x: -1.10, z: -1.75, yOff: 0.26, rx: 0.22, ry: -0.82, rz: -0.12, s: 0.96, rusty: false },
+      { x: 0.35, z: 2.95, yOff: 0.26, rx: 0.08, ry: 1.42, rz: -0.16, s: 0.92, rusty: true },
     ];
     dumbbellPlacements.forEach((db) => {
-      const mesh = createRustyDumbbell(rustyTex, db.s, db.col);
+      const mesh = createRustyDumbbell(dbShared, db.s, db.rusty);
       const dy = evalSeabedHeight(db.x, db.z) + db.yOff;
       mesh.position.set(db.x, dy, db.z);
       mesh.rotation.set(db.rx, db.ry, db.rz);
@@ -2272,7 +2374,7 @@ export class ChainHub3D {
     });
 
     // 4D. 7 HEAVY LOOSE RUSTY CHAINS SNAKING ACROSS THE GOLD COINS & DRAPED OVER THE FALLEN PLATES!
-    const looseLinksPerStrand = this.isMobile ? 16 : 24;
+    const looseLinksPerStrand = this.isMobile ? 12 : 22;
     const strandConfigs = [
       { ang: 0.55, r0: 1.1, r1: 6.4, amp: 0.45, freq: 1.9, twist: 0.5 },
       { ang: 1.45, r0: 1.3, r1: 6.8, amp: 0.38, freq: 2.1, twist: -0.4 },
@@ -2375,9 +2477,9 @@ export class ChainHub3D {
     this.hangingChainsMesh.instanceMatrix.needsUpdate = true;
   }
 
-  // Multicolored glowing bokeh particles swirling densely around the chains (1450 on PC, 360 on Mobile for crisp 60fps!)
+  // Multicolored glowing bokeh particles swirling densely around the chains (1300 on PC, 280 on Mobile for crisp 60fps!)
   _buildColoredBokehParticles() {
-    const count = this.isMobile ? 360 : 1450;
+    const count = this.isMobile ? 280 : 1300;
     const rand = mulberry32(99042);
 
     const positions = new Float32Array(count * 3);
@@ -2764,11 +2866,23 @@ export class ChainHub3D {
     if (this.inView) this.needsRender = true;
   }
 
+  _positionMjolnirForViewport() {
+    if (!this.mjolnirGroup || !this._evalSeabedHeight) return;
+    // On portrait mobile (390px), pull Mjölnir cleanly inside the vertical frame alongside the Iron Man mask!
+    const mjX = this.isMobile ? -1.95 : -3.15;
+    const mjZ = this.isMobile ? 0.55 : 1.25;
+    const mjY = this._evalSeabedHeight(mjX, mjZ) - 0.12;
+    this.mjolnirGroup.position.set(mjX, mjY, mjZ);
+    this.mjolnirGroup.rotation.y = this.isMobile ? 0.72 : 0.88;
+    this.mjolnirGroup.scale.setScalar(this.isMobile ? 0.96 : 1.06);
+  }
+
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     if (!w || !h) return;
     this.isMobile = w < 768;
+    this._positionMjolnirForViewport();
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
@@ -2810,25 +2924,27 @@ export class ChainHub3D {
     this.bottomPlatePivot.rotation.y = 0.72 - Math.sin(t * 0.34) * 0.22 - this.pointerNorm.x * 0.12;
     this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.05;
 
-    // Live crackling electric lightning bolts hitting Mjölnir + flickering damaged Iron Man eyes!
-    let lightningFlash = 0.5;
-    if (this.mjolnirGroup?.userData?.updateLightning) {
-      lightningFlash = this.mjolnirGroup.userData.updateLightning(t);
-    }
-    if (this.ironManMask?.userData) {
-      const { leftEyeMat, rightEyeMat } = this.ironManMask.userData;
-      leftEyeMat.emissiveIntensity = 1.65 + Math.sin(t * 2.2) * 0.22;
-      const flicker = Math.sin(t * 17.0) * Math.sin(t * 29.0);
-      rightEyeMat.emissiveIntensity = flicker > 0.42 ? 0.18 : 1.45 + Math.sin(t * 4.5) * 0.25;
+    // Only animate bottom-seabed lightning & Iron Man eye flicker when near the seabed (saves CPU while browsing cards!)
+    let lightningFlash = 0.0;
+    if (depth > 0.72) {
+      if (this.mjolnirGroup?.userData?.updateLightning) {
+        lightningFlash = this.mjolnirGroup.userData.updateLightning(t);
+      }
+      if (this.ironManMask?.userData) {
+        const { leftEyeMat, rightEyeMat } = this.ironManMask.userData;
+        leftEyeMat.emissiveIntensity = 2.4 + Math.sin(t * 2.2) * 0.25;
+        const flicker = Math.sin(t * 17.0) * Math.sin(t * 29.0);
+        rightEyeMat.emissiveIntensity = flicker > 0.42 ? 0.22 : 2.1 + Math.sin(t * 4.5) * 0.28;
+      }
     }
 
     // 2. Live chaotic intertwined swaying chains connecting both rusty plates!
     this._updateUnderwaterChains(t);
 
-    // 3. Camera descends smoothly DOWN from Top Plate (0) -> 7 Fixed Cards (0..0.86) -> Abyssal Shark & Coin Seabed (0.86..1.0)
+    // 3. Camera descends smoothly DOWN from Top Plate (0) -> 7 Fixed Cards (0..0.86) -> Abyssal Treasure Seabed (0.86..1.0)
     const maxIdx = HUB_CHAPTERS.length - 1;
     const cardFloat = THREE.MathUtils.clamp(depth / 0.86, 0, 1) * maxIdx;
-    const abyssExtra = Math.max(0, (depth - 0.86) / 0.14); // 0 -> 1 over the final shark & treasure seabed dive!
+    const abyssExtra = Math.max(0, (depth - 0.86) / 0.14); // 0 -> 1 over the final treasure seabed dive!
 
     const targetHelixAngle = cardFloat * 1.08 + abyssExtra * 0.42;
     const targetFocusY = 3.6 - cardFloat * 2.35 - abyssExtra * 4.25;
@@ -2838,10 +2954,10 @@ export class ChainHub3D {
     }
     this.dragYaw = this.isMobile ? 0 : THREE.MathUtils.damp(this.dragYaw, this.targetDragYaw, 6.0, dt);
 
-    // On mobile: closer & bolder (11.8) locked cleanly on-rail right in front of each glass card!
+    // On mobile: close & bold on glass cards (11.8), then smoothly widen out (+2.4) at seabed so Mjölnir + Iron Man + dumbbells all fit!
     const camAngle = targetHelixAngle + this.dragYaw + (this.isMobile ? 0 : this.pointerNorm.x * 0.14);
     const baseOrbitDist = window.innerWidth < 768 ? 11.8 : window.innerWidth < 860 ? 11.6 : 10.6;
-    const orbitDist = baseOrbitDist + abyssExtra * 0.75;
+    const orbitDist = baseOrbitDist + abyssExtra * (this.isMobile ? 2.45 : 0.75);
 
     const baseCamPos = new THREE.Vector3(
       Math.sin(camAngle) * orbitDist,
@@ -2887,8 +3003,10 @@ export class ChainHub3D {
       this.treasureGlow.position.set(Math.sin(camAngle + 0.4) * 3.4, -16.2, Math.cos(camAngle + 0.4) * 3.4);
     }
     if (this.thorLight) {
-      this.thorLight.intensity = (35 + lightningFlash * 220) * THREE.MathUtils.lerp(0.25, 1.0, abyssExtra) * mobLightBoost;
-      this.thorLight.position.set(-2.9, -15.3, 1.05);
+      this.thorLight.intensity = (18 + lightningFlash * 260) * THREE.MathUtils.lerp(0.2, 1.0, abyssExtra) * mobLightBoost;
+      const mx = this.mjolnirGroup ? this.mjolnirGroup.position.x : -3.15;
+      const mz = this.mjolnirGroup ? this.mjolnirGroup.position.z : 1.25;
+      this.thorLight.position.set(mx + 0.2, -15.0, mz - 0.2);
     }
 
     // Update shaders
