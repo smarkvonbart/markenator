@@ -11,5 +11,6 @@
 //    и вставь его ниже вместо пустой строки.
 
 export const SURVEY_CONFIG = {
-  googleSheetsWebAppUrl: '', // <-- Вставь сюда URL веб-приложения Google Apps Script
+  spreadsheetId: '1KfI1DsbmbPOTJlq4LMeYKsJy9URQLrE2I9C_LyhnPRE',
+  googleSheetsWebAppUrl: 'https://script.google.com/macros/s/AKfycbzXqlPKdyHfp-FaaQ-FQO6q63yP0TLtSCNtbKaGFo8KSlUgIixxPF5clneRyNEZsrdz/exec',
 };
