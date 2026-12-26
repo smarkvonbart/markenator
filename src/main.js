@@ -813,12 +813,12 @@ function boot() {
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(payload),
           });
-          surveyStatus.textContent = 'Спасибо! Ответ улетел в Google Таблицу Марка ✓';
+          surveyStatus.textContent = 'Спасибо! Ответ отправлен ✓';
         } catch {
-          surveyStatus.textContent = 'Ответ сохранён локально — проверь подключение таблицы.';
+          surveyStatus.textContent = 'Не удалось отправить — попробуй ещё раз.';
         }
       } else {
-        surveyStatus.textContent = 'Спасибо! Ответ засчитан ✓ (подключи URL таблицы в surveyConfig.js для автосбора)';
+        surveyStatus.textContent = 'Спасибо! Ответ засчитан ✓';
       }
 
       surveySubmitBtn.textContent = 'ОТПРАВЛЕНО ✓';
