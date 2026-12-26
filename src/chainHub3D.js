@@ -510,38 +510,41 @@ function createVerticalRustyPlate(tex, scale = 1.0, rimColor = 0x5c4132) {
   return group;
 }
 
-// Build chain loops threading directly through a vertical plate's center hole & wrapping over its rim
-function buildPlateWrapChains(linkGeo, chainMat, topAnchor = false) {
+// Build chain loops threading cleanly through a vertical plate's center hole, arcing OUTSIDE both faces
+// with generous clearance, and converging into a forged iron shackle ring right at the outer rim!
+function buildPlateWrapChains(linkGeo, chainMat, topAnchor = false, plateScale = 1.0) {
+  const wrapGroup = new THREE.Group();
   const wrapSpecs = [];
+  const baseAng = topAnchor ? Math.PI / 2 : -Math.PI / 2;
+  const signY = topAnchor ? 1 : -1;
+
+  const evalLoopPt = (sideSign, angleOffset, a) => {
+    const uOuter = 0.5 + 0.5 * Math.cos(a); // 0 inside hole -> 1 at outer shackle
+    const radial = (0.30 + uOuter * 2.08) * plateScale;
+    // Wide V-grip at center hole, converging neatly into the single outer shackle ring!
+    const spread = (0.44 * (1 - uOuter * 0.86) + 0.04) * sideSign + angleOffset * (1 - uOuter);
+    const plateAng = baseAng + spread;
+    // Clear air-gap envelope over both the inner collar (±0.22) and outer rim (±0.26)
+    const zClear = (0.46 + 0.06 * Math.sin(uOuter * Math.PI)) * plateScale;
+    const zOff = Math.sin(a) * zClear;
+    return new THREE.Vector3(Math.cos(plateAng) * radial, Math.sin(plateAng) * radial, zOff);
+  };
+
   const addLoop = (sideSign, angleOffset) => {
-    const steps = 18;
+    const steps = 20;
     for (let i = 0; i < steps; i++) {
       const a = (i / steps) * Math.PI * 2;
-      const loopCenterR = 1.32;
-      const loopRadR = 1.05;
-      const loopRadZ = 0.42;
-      const radial = loopCenterR + Math.cos(a) * loopRadR;
-      const zOff = Math.sin(a) * loopRadZ;
-      const baseAng = topAnchor ? Math.PI / 2 : -Math.PI / 2;
-      const plateAng = baseAng + sideSign * 0.42 + angleOffset;
-      const x = Math.cos(plateAng) * radial;
-      const y = Math.sin(plateAng) * radial;
-
-      const da = 0.05;
-      const radial2 = loopCenterR + Math.cos(a + da) * loopRadR;
-      const zOff2 = Math.sin(a + da) * loopRadZ;
-      const x2 = Math.cos(plateAng) * radial2;
-      const y2 = Math.sin(plateAng) * radial2;
-
+      const p0 = evalLoopPt(sideSign, angleOffset, a);
+      const p1 = evalLoopPt(sideSign, angleOffset, a + 0.06);
       wrapSpecs.push({
-        pos: new THREE.Vector3(x, y, zOff),
-        dir: new THREE.Vector3(x2 - x, y2 - y, zOff2 - zOff).normalize(),
+        pos: p0,
+        dir: p1.sub(p0).normalize(),
         twist: i % 2 === 0 ? 0 : Math.PI / 2,
       });
     }
   };
-  addLoop(-1, -0.09);
-  addLoop(1, 0.11);
+  addLoop(-1, -0.06);
+  addLoop(1, 0.06);
 
   const mesh = new THREE.InstancedMesh(linkGeo, chainMat, wrapSpecs.length);
   const dummy = new THREE.Object3D();
@@ -553,12 +556,20 @@ function buildPlateWrapChains(linkGeo, chainMat, topAnchor = false) {
     q.setFromUnitVectors(up, s.dir);
     qTwist.setFromAxisAngle(up, s.twist);
     dummy.quaternion.copy(q).multiply(qTwist);
-    dummy.scale.setScalar(1.04);
+    dummy.scale.setScalar(1.02 * plateScale);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
   });
   mesh.instanceMatrix.needsUpdate = true;
-  return mesh;
+  wrapGroup.add(mesh);
+
+  // Heavy forged iron shackle ring right outside the plate rim where wrap loops & hanging chains meet!
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.24 * plateScale, 0.068 * plateScale, 10, 20), chainMat);
+  shackle.position.set(0, signY * 2.38 * plateScale, 0);
+  shackle.rotation.y = Math.PI / 2;
+  wrapGroup.add(shackle);
+
+  return wrapGroup;
 }
 
 // Upgraded editorial glass artifact media texture (Active Theory viewfinder + crisp typography + subtle scanlines!)
@@ -2235,14 +2246,14 @@ export class ChainHub3D {
     this.topPlatePivot = new THREE.Group();
     this.topPlatePivot.position.set(0, 5.2, -0.35);
     this.topPlatePivot.add(createVerticalRustyPlate(rustyTex, 1.0));
-    this.topPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, false));
+    this.topPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, false, 1.0));
     this.sculptureGroup.add(this.topPlatePivot);
 
     // 2. BOTTOM HANGING VERTICAL RUSTY 20 KG PLATE SUSPENDED CLEANLY ABOVE THE TREASURE SEABED!
     this.bottomPlatePivot = new THREE.Group();
     this.bottomPlatePivot.position.set(0, -13.15, -0.35);
     this.bottomPlatePivot.add(createVerticalRustyPlate(rustyTex, 0.96));
-    this.bottomPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, true));
+    this.bottomPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, true, 0.96));
     this.sculptureGroup.add(this.bottomPlatePivot);
 
     // 3. TWO LONG CHAOTIC INTERTWINED SWAYING UNDERWATER CHAINS (TOP PLATE -> BOTTOM PLATE!)
@@ -2517,10 +2528,10 @@ export class ChainHub3D {
     seabedGroup.add(looseChainsMesh);
   }
 
-  // Live chaotic underwater swaying chains connecting TOP rusty plate -> BOTTOM hanging rusty plate!
+  // Live chaotic underwater swaying chains connecting TOP shackle ring -> BOTTOM shackle ring (zero clipping through plates!)
   _updateUnderwaterChains(t) {
-    const yStart = this.topPlatePivot.position.y - 0.25;
-    const yEnd = this.bottomPlatePivot.position.y + 0.25;
+    const yStart = this.topPlatePivot.position.y - 2.38;
+    const yEnd = this.bottomPlatePivot.position.y + 2.28;
     const span = yStart - yEnd;
     const dummy = this._chainDummy;
     const up = this._upVec;
@@ -2528,9 +2539,9 @@ export class ChainHub3D {
     const evalChainPoint = (chainIdx, u, out) => {
       const y = yStart - u * span;
       const phase = chainIdx === 0 ? 0.0 : Math.PI;
-      // Enveloped sway: anchored cleanly into both top & bottom plates, swaying most dramatically through the mid-water!
+      // Pinches cleanly right into the outer forged shackle rings at u=0 and u=1!
       const env = Math.sin(u * Math.PI);
-      const braidRadius = 0.22 + Math.sin(u * Math.PI * 3.0 + phase * 0.5) * 0.24 * env;
+      const braidRadius = (0.04 + 0.22 * env) + Math.sin(u * Math.PI * 3.0 + phase * 0.5) * 0.22 * env;
 
       const currentX =
         Math.sin(t * 0.78 - u * 5.2 + chainIdx * 1.1) * 0.52 * env +
@@ -2541,7 +2552,7 @@ export class ChainHub3D {
         Math.sin(t * 0.52 - u * 8.1) * 0.18 * env;
 
       const weaveAngle = u * Math.PI * 4.6 + phase + Math.sin(t * 0.32 + u * 3.5) * 0.48;
-      const x = Math.cos(weaveAngle) * braidRadius + currentX + (chainIdx === 0 ? -0.16 : 0.16) * (1 - env * 0.4);
+      const x = Math.cos(weaveAngle) * braidRadius + currentX + (chainIdx === 0 ? -0.08 : 0.08) * env;
       const z = Math.sin(weaveAngle) * braidRadius + currentZ - 0.35;
       out.set(x, y, z);
     };

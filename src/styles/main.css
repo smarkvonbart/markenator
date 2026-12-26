@@ -1824,6 +1824,33 @@ html.is-modal-open body {
   font-size: 0.85rem;
   color: var(--sky);
 }
+.survey-anon-note {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: rgba(245, 245, 242, 0.5);
+}
+.legal-meta-note {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: rgba(245, 245, 242, 0.42);
+}
+.legal-meta-note--hub {
+  margin-top: 2px;
+  font-size: 9.5px;
+  text-align: right;
+  max-width: 310px;
+}
+.legal-meta-note--drawer {
+  margin-top: 12px;
+  max-width: 440px;
+}
+.legal-meta-note--modal {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(245, 245, 242, 0.1);
+}
 
 /* Desktop 12-Col Editorial Grids */
 @media (min-width: 860px) {

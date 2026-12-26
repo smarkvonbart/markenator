@@ -723,26 +723,6 @@ function boot() {
     }
   });
 
-  // Copy handle button
-  const copyBtn = document.getElementById('copy-handle-btn');
-  const copyTitle = document.getElementById('copy-handle-title');
-  const copySub = document.getElementById('copy-handle-sub');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText('@bartosh_mark');
-        copyTitle.textContent = 'СКОПИРОВАНО ✓';
-        copySub.textContent = '@bartosh_mark в буфере обмена';
-        setTimeout(() => {
-          copyTitle.textContent = 'СКОПИРОВАТЬ @BARTOSH_MARK';
-          copySub.textContent = 'Нажми, чтобы скопировать ник';
-        }, 2200);
-      } catch {
-        copySub.textContent = '@bartosh_mark';
-      }
-    });
-  }
-
   // =========================================================================
   // 5. INTERACTIVE BLOG SURVEY -> GOOGLE SHEETS WEBHOOK
   // =========================================================================
