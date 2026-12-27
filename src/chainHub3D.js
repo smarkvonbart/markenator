@@ -23,7 +23,7 @@ export const HUB_CHAPTERS = [
     index: '01',
     title: 'ОБО МНЕ',
     subtitle: '16 ЛЕТ · КАЛИНИНГРАД',
-    meta: '54°42′N · 20°30′E',
+    meta: 'ПРОФИЛЬ · 16 ЛЕТ',
     accent: '#68c6ff',
     image: './images/about-hummer.jpg',
   },
@@ -2542,45 +2542,92 @@ export class ChainHub3D {
     seabedGroup.add(looseChainsMesh);
   }
 
-  // Live chaotic underwater swaying chains connecting TOP shackle ring -> BOTTOM shackle ring (zero clipping through plates!)
+  // Live underwater swaying chains with REAL pairwise collision separation & coiling (ZERO self-intersection!)
   _updateUnderwaterChains(t) {
     const yStart = this.topPlatePivot.position.y - 2.38;
     const yEnd = this.bottomPlatePivot.position.y + 2.28;
     const span = yStart - yEnd;
     const dummy = this._chainDummy;
     const up = this._upVec;
+    const n = this.linksPerChain;
 
-    const evalChainPoint = (chainIdx, u, out) => {
+    if (!this._chainPts0 || this._chainPts0.length !== n) {
+      this._chainPts0 = Array.from({ length: n }, () => new THREE.Vector3());
+      this._chainPts1 = Array.from({ length: n }, () => new THREE.Vector3());
+    }
+    const pts0 = this._chainPts0;
+    const pts1 = this._chainPts1;
+
+    // 1. Evaluate both chains around a shared underwater current spine + independent sway & double-helix twist
+    //    Then enforce HARD pairwise collision separation so links collide, bounce & wrap instead of ever clipping!
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
       const y = yStart - u * span;
-      const phase = chainIdx === 0 ? 0.0 : Math.PI;
-      // Pinches cleanly right into the outer forged shackle rings at u=0 and u=1!
       const env = Math.sin(u * Math.PI);
-      const braidRadius = (0.04 + 0.22 * env) + Math.sin(u * Math.PI * 3.0 + phase * 0.5) * 0.22 * env;
+      const envSmooth = Math.min(1, Math.pow(env, 0.55));
 
-      const currentX =
-        Math.sin(t * 0.78 - u * 5.2 + chainIdx * 1.1) * 0.52 * env +
-        Math.cos(t * 0.45 - u * 9.0 + chainIdx * 2.2) * 0.22 * env +
-        this.pointerNorm.x * 0.32 * env;
-      const currentZ =
-        Math.cos(t * 0.66 - u * 4.6 + chainIdx * 1.6) * 0.42 * env +
-        Math.sin(t * 0.52 - u * 8.1) * 0.18 * env;
+      // Shared ocean-current drift carrying both chains smoothly together
+      const spineX =
+        Math.sin(t * 0.72 - u * 4.4) * 0.42 * env +
+        Math.cos(t * 0.41 - u * 7.8) * 0.16 * env +
+        this.pointerNorm.x * 0.30 * env;
+      const spineZ =
+        Math.cos(t * 0.60 - u * 3.9) * 0.34 * env +
+        Math.sin(t * 0.48 - u * 7.1) * 0.14 * env -
+        0.35;
 
-      const weaveAngle = u * Math.PI * 4.6 + phase + Math.sin(t * 0.32 + u * 3.5) * 0.48;
-      const x = Math.cos(weaveAngle) * braidRadius + currentX + (chainIdx === 0 ? -0.08 : 0.08) * env;
-      const z = Math.sin(weaveAngle) * braidRadius + currentZ - 0.35;
-      out.set(x, y, z);
-    };
+      // Living twisted double-helix angle + per-chain sway that tries to bring them into gentle contact
+      const helixAng = u * Math.PI * 4.2 + Math.sin(t * 0.36 + u * 2.8) * 0.58 + t * 0.14;
+      const baseR = (0.05 + 0.34 * envSmooth) * (1.0 + 0.24 * Math.sin(t * 0.85 - u * 6.2));
 
+      // Independent organic turbulence on each strand (will trigger physical rebound on contact!)
+      const sway0X = Math.sin(t * 1.05 - u * 6.8) * 0.18 * env;
+      const sway0Z = Math.cos(t * 0.92 - u * 5.9) * 0.16 * env;
+      const sway1X = Math.cos(t * 0.98 - u * 6.1 + 1.4) * 0.18 * env;
+      const sway1Z = Math.sin(t * 0.88 - u * 5.4 + 2.1) * 0.16 * env;
+
+      let x0 = spineX + Math.cos(helixAng) * baseR + sway0X;
+      let z0 = spineZ + Math.sin(helixAng) * baseR + sway0Z;
+      let x1 = spineX - Math.cos(helixAng) * baseR + sway1X;
+      let z1 = spineZ - Math.sin(helixAng) * baseR + sway1Z;
+
+      // Hard physical collision guard: each link outer radius is ~0.21, so min center distance = 0.48 along body!
+      const minSep = 0.08 + 0.44 * envSmooth;
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const dist = Math.hypot(dx, dz);
+
+      if (dist < minSep) {
+        const nx = dist > 1e-4 ? dx / dist : Math.cos(helixAng);
+        const nz = dist > 1e-4 ? dz / dist : Math.sin(helixAng);
+        const overlap = minSep - dist;
+        // Symmetrical normal push-apart + subtle tangential roll so colliding chains coil smoothly around each other!
+        const push = overlap * 0.54;
+        const roll = overlap * 0.22;
+        x0 -= nx * push - nz * roll;
+        z0 -= nz * push + nx * roll;
+        x1 += nx * push - nz * roll;
+        z1 += nz * push + nx * roll;
+      }
+
+      pts0[i].set(x0, y, z0);
+      pts1[i].set(x1, y, z1);
+    }
+
+    // 2. Place instanced chain links cleanly along each collision-free 3D curve
     let idx = 0;
+    const chains = [pts0, pts1];
     for (let c = 0; c < this.chainCount; c++) {
-      for (let i = 0; i < this.linksPerChain; i++) {
-        const u = i / (this.linksPerChain - 1);
-        const uNext = Math.min(1, u + 0.012);
-        evalChainPoint(c, u, this._tmpP0);
-        evalChainPoint(c, uNext, this._tmpP1);
+      const pts = chains[c];
+      for (let i = 0; i < n; i++) {
+        const pCurr = pts[i];
+        const pPrev = pts[Math.max(0, i - 1)];
+        const pNext = pts[Math.min(n - 1, i + 1)];
+        this._tmpDir.subVectors(pPrev, pNext);
+        if (this._tmpDir.lengthSq() < 1e-6) this._tmpDir.set(0, 1, 0);
+        else this._tmpDir.normalize();
 
-        this._tmpDir.subVectors(this._tmpP0, this._tmpP1).normalize();
-        dummy.position.copy(this._tmpP0);
+        dummy.position.copy(pCurr);
         this._tmpQ.setFromUnitVectors(up, this._tmpDir);
 
         const twistAng = (i % 2 === 0 ? 0 : Math.PI / 2) + Math.sin(t * 0.55 + i * 0.28 + c) * 0.24;

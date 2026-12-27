@@ -519,12 +519,12 @@ html.is-modal-open body {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -48%);
-  width: clamp(320px, 68vw, 820px);
+  transform: translate(-50%, -48%) rotate(-15deg);
+  width: clamp(270px, 43vw, 560px);
   z-index: 5;
   pointer-events: none;
   opacity: 0;
-  filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.72));
+  filter: drop-shadow(0 4px 18px rgba(0, 12, 28, 0.82)) drop-shadow(0 0 14px rgba(56, 192, 255, 0.35));
 }
 .autograph-svg {
   width: 100%;
@@ -2052,7 +2052,7 @@ html.is-modal-open body {
     display: none;
   }
   .hero-autograph {
-    width: min(92vw, 410px);
+    width: min(82vw, 340px);
   }
   .hero-bg-photo {
     object-position: 39% 54%;
@@ -2113,21 +2113,7 @@ html.is-modal-open body {
     border-color: var(--red-bright);
   }
   .at-right-meta {
-    right: 14px;
-    bottom: calc(100lvh - 100dvh + max(64px, calc(env(safe-area-inset-bottom) + 54px)));
-    text-align: right;
-  }
-  .legal-meta-note--hub {
     display: none;
-  }
-  .at-live-status {
-    font-size: 10px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(4, 9, 18, 0.84);
-    border: 1px solid rgba(104, 198, 255, 0.24);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   .at-socials {
     display: none;
