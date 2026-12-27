@@ -2274,8 +2274,9 @@ export class ChainHub3D {
     this.sculptureGroup.add(this.topPlatePivot);
 
     // 2. BOTTOM HANGING VERTICAL RUSTY 20 KG PLATE SUSPENDED CLEANLY ABOVE THE TREASURE SEABED!
+    this.mobileDepthShift = this.isMobile ? -3.4 : 0;
     this.bottomPlatePivot = new THREE.Group();
-    this.bottomPlatePivot.position.set(0, -13.15, -0.35);
+    this.bottomPlatePivot.position.set(0, -13.15 + this.mobileDepthShift, -0.35);
     this.bottomPlatePivot.add(createVerticalRustyPlate(rustyTex, 0.96));
     this.bottomPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, true, 0.96));
     this.sculptureGroup.add(this.bottomPlatePivot);
@@ -2395,7 +2396,7 @@ export class ChainHub3D {
       `,
     });
 
-    const seabedY = -19.25;
+    const seabedY = -19.25 + this.mobileDepthShift;
     const seabedGroup = new THREE.Group();
     seabedGroup.position.set(0, seabedY, -0.35);
     this.seabedGroup = seabedGroup;
@@ -2630,7 +2631,7 @@ export class ChainHub3D {
       const tight = rand() < 0.78;
       const r = tight ? 0.35 + Math.pow(rand(), 1.35) * 2.25 : 2.3 + rand() * 6.2;
       const ang = rand() * Math.PI * 2;
-      const y = 7.2 - rand() * 24.5; // spans top rusty plate (+7) all the way down to seabed (-17)!
+      const y = 7.2 - rand() * (this.isMobile ? 28.0 : 24.5); // spans top rusty plate (+7) all the way down to seabed!
 
       positions[i * 3] = Math.cos(ang) * r;
       positions[i * 3 + 1] = y;
@@ -2705,8 +2706,8 @@ export class ChainHub3D {
 
   _getHelixAngle(indexFloat, abyssExtra = 0) {
     if (this.isMobile) {
-      // Mobile: gentle vertical cascade with slight rightward step (+13.5° per card) ending cleanly at seabed angle (+0.617 rad)!
-      const step = 0.24;
+      // Mobile: spacious vertical cascade with gentle rightward step (+16° per card) ending cleanly at seabed angle (+0.617 rad)!
+      const step = 0.28;
       const start = 0.617 - (HUB_CHAPTERS.length - 1) * step;
       return start + indexFloat * step;
     }
@@ -2714,10 +2715,17 @@ export class ChainHub3D {
     return indexFloat * 1.08 + abyssExtra * 0.42;
   }
 
+  _getCardVerticalMetrics() {
+    return this.isMobile
+      ? { topY: 3.8, stepY: 2.95, bottomShift: -3.4 }
+      : { topY: 3.6, stepY: 2.35, bottomShift: 0 };
+  }
+
   _layoutGlassCards() {
     const orbitRadius = 4.15;
-    const topY = 3.6;
-    const stepY = 2.35;
+    const { topY, stepY, bottomShift } = this._getCardVerticalMetrics();
+    this.mobileDepthShift = bottomShift;
+    if (this.seabedGroup) this.seabedGroup.position.y = -19.25 + bottomShift;
     this.cardMeshes.forEach((mesh, i) => {
       const angle = this._getHelixAngle(i, 0);
       const y = topY - i * stepY;
@@ -2742,10 +2750,9 @@ export class ChainHub3D {
     const slabGeo = createRoundedGlassSlabGeometry(cardW, cardH, cardRadius, cardDepth);
     const scratchTex = createGlassScratchTexture();
 
-    // Wider separation from the chains & generous vertical spacing so cards cleanly glide off-screen!
+    // Wider separation from the chains & generous vertical spacing (extra airy on Mobile!)
     const orbitRadius = 4.15;
-    const topY = 3.6;
-    const stepY = 2.35; // +3.6 down to -10.5 (leaving room for bottom hanging rusty plate at -13.6!)
+    const { topY, stepY } = this._getCardVerticalMetrics();
 
     HUB_CHAPTERS.forEach((chapter, i) => {
       const angle = this._getHelixAngle(i, 0);
@@ -3087,7 +3094,7 @@ export class ChainHub3D {
     if (this.bottomPlatePivot) {
       this.bottomPlatePivot.visible = !this.isMobile || depth > 0.44;
       if (this.bottomPlatePivot.visible) {
-        this.bottomPlatePivot.position.y = -13.15 + Math.cos(t * 0.75) * 0.14;
+        this.bottomPlatePivot.position.y = -13.15 + this.mobileDepthShift + Math.cos(t * 0.75) * 0.14;
         this.bottomPlatePivot.rotation.y = 0.72 - Math.sin(t * 0.34) * 0.22 - this.pointerNorm.x * 0.12;
         this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.05;
       }
@@ -3119,8 +3126,9 @@ export class ChainHub3D {
     const cardFloat = THREE.MathUtils.clamp(depth / 0.86, 0, 1) * maxIdx;
     const abyssExtra = Math.max(0, (depth - 0.86) / 0.14); // 0 -> 1 over the final treasure seabed dive!
 
+    const { topY, stepY } = this._getCardVerticalMetrics();
     const targetHelixAngle = this._getHelixAngle(cardFloat, abyssExtra);
-    const targetFocusY = 3.6 - cardFloat * 2.35 - abyssExtra * 4.25;
+    const targetFocusY = topY - cardFloat * stepY - abyssExtra * 4.25;
 
     if (!this.isDragging || this.isMobile) {
       this.targetDragYaw = this.isMobile ? 0 : THREE.MathUtils.damp(this.targetDragYaw, 0, 2.0, dt);
@@ -3176,7 +3184,11 @@ export class ChainHub3D {
 
     if (this.treasureGlow) {
       this.treasureGlow.intensity = THREE.MathUtils.lerp(45, 165, abyssExtra) * mobLightBoost;
-      this.treasureGlow.position.set(Math.sin(camAngle + 0.4) * 3.4, -16.2, Math.cos(camAngle + 0.4) * 3.4);
+      this.treasureGlow.position.set(
+        Math.sin(camAngle + 0.4) * 3.4,
+        -16.2 + this.mobileDepthShift,
+        Math.cos(camAngle + 0.4) * 3.4
+      );
     }
     if (this.thorLight) {
       this.thorLight.intensity = (18 + lightningFlash * 260) * THREE.MathUtils.lerp(0.2, 1.0, abyssExtra) * mobLightBoost;
