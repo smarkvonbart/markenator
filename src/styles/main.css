@@ -2111,8 +2111,17 @@ html.is-modal-open body {
     bottom: max(68px, calc(env(safe-area-inset-bottom) + 58px));
     text-align: right;
   }
+  .legal-meta-note--hub {
+    display: none;
+  }
   .at-live-status {
     font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(4, 8, 16, 0.72);
+    border: 1px solid rgba(104, 198, 255, 0.22);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
   .at-socials {
     display: none;
