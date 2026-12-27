@@ -6,6 +6,8 @@ import { ChainHub3D, HUB_CHAPTERS } from './chainHub3D.js';
 import { SURVEY_CONFIG } from './surveyConfig.js';
 
 gsap.registerPlugin(ScrollTrigger);
+// Prevent GSAP ScrollTrigger from recalculating page height & jumping when mobile browser address bars collapse/expand!
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 function boot() {
   // Always start right at the very top (Mark's Hero portrait!) on every page load/reload
@@ -21,6 +23,23 @@ function boot() {
   const isTouchMobile =
     window.matchMedia('(max-width: 767px)').matches ||
     ('ontouchstart' in window && window.innerWidth < 860);
+
+  // Mobile App-Mode Lock: block iOS/Android pinch-to-zoom without breaking single taps or vertical scroll
+  if (isTouchMobile) {
+    const blockGesture = (e) => e.preventDefault();
+    document.addEventListener('gesturestart', blockGesture, { passive: false });
+    document.addEventListener('gesturechange', blockGesture, { passive: false });
+    document.addEventListener('gestureend', blockGesture, { passive: false });
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches && e.touches.length > 1 && e.cancelable) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+  }
 
   // Desktop PC: Lenis smooth inertial scrolling (100% untouched!).
   // Mobile Phone: native 120Hz hardware touch momentum (zero Lenis touch-jitter!).
@@ -980,7 +999,7 @@ function boot() {
   function trackEvent(eventName, detail = '/', dedupeKey = null) {
     const url = SURVEY_CONFIG.googleSheetsWebAppUrl;
     const host = window.location.hostname;
-    if (!url || host === 'localhost' || host === '127.0.0.1') return;
+    if (!url || host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.')) return;
     if (dedupeKey && sentKeys.has(dedupeKey)) return;
     if (dedupeKey) sentKeys.add(dedupeKey);
 

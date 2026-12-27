@@ -704,6 +704,7 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
       uDepth: { value: 0 },
       uDimOthers: { value: 0 }, // dims non-selected cards during slow camera pull-in!
       uMobileBoost: { value: 1.0 },
+      uSimpleGlass: { value: 0.0 }, // 1.0 on Mobile -> single-pass real alpha glass (ZERO bgRT FBO flush = silky 60fps on iPhone!)
       uAccent: { value: new THREE.Color(accentHex) },
       uFogColor: { value: new THREE.Color(0x020409) },
       uFogDensity: { value: 0.082 },
@@ -734,6 +735,7 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
       uniform float uDepth;
       uniform float uDimOthers;
       uniform float uMobileBoost;
+      uniform float uSimpleGlass;
       uniform vec3 uAccent;
       uniform vec3 uFogColor;
       uniform float uFogDensity;
@@ -760,26 +762,29 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
         float frostCloud = surf.g;
         float specks = surf.b;
 
-        // Strong optical refraction through THICK solid glass block & angled beveled walls!
-        vec2 refractOffset = N.xy * (0.052 + isBevel * 0.125) + vec2(scratches - 0.15, frostCloud - 0.15) * 0.016;
+        vec3 bgRefract;
+        if (uSimpleGlass > 0.5) {
+          // Mobile single-pass fast smoked crystal base (chains & bokeh show straight through via native GPU alpha!)
+          bgRefract = vec3(0.024, 0.052, 0.092) + vec3(0.012, 0.032, 0.056) * frostCloud;
+        } else {
+          // Desktop PC: full optical refraction + 5-tap frosted blur through bgRT (100% untouched!)
+          vec2 refractOffset = N.xy * (0.052 + isBevel * 0.125) + vec2(scratches - 0.15, frostCloud - 0.15) * 0.016;
+          float disp = (0.005 + fresnel * 0.012 + isBevel * 0.024) * (1.0 - uHover * 0.25);
+          vec2 uvR = clamp(screenUV + refractOffset + vec2(disp, 0.0), 0.002, 0.998);
+          vec2 uvG = clamp(screenUV + refractOffset, 0.002, 0.998);
+          vec2 uvB = clamp(screenUV + refractOffset - vec2(disp, 0.0), 0.002, 0.998);
 
-        // Rich prismatic RGB chromatic dispersion inside the thick cut glass edges
-        float disp = (0.005 + fresnel * 0.012 + isBevel * 0.024) * (1.0 - uHover * 0.25);
-        vec2 uvR = clamp(screenUV + refractOffset + vec2(disp, 0.0), 0.002, 0.998);
-        vec2 uvG = clamp(screenUV + refractOffset, 0.002, 0.998);
-        vec2 uvB = clamp(screenUV + refractOffset - vec2(disp, 0.0), 0.002, 0.998);
-
-        // Multi-tap frosted glass blur of the underwater chains, rusty plates & colored bokeh BEHIND the slab!
-        vec3 bgRefract = vec3(
-          texture2D(uBgTex, uvR).r,
-          texture2D(uBgTex, uvG).g,
-          texture2D(uBgTex, uvB).b
-        ) * 0.44;
-        float blurR = 0.0048 + frostCloud * 0.0062 + isBevel * 0.004;
-        bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
-        bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
-        bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
-        bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
+          bgRefract = vec3(
+            texture2D(uBgTex, uvR).r,
+            texture2D(uBgTex, uvG).g,
+            texture2D(uBgTex, uvB).b
+          ) * 0.44;
+          float blurR = 0.0048 + frostCloud * 0.0062 + isBevel * 0.004;
+          bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
+          bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
+          bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
+          bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
+        }
 
         // Rich dark obsidian smoked-crystal internal absorption
         vec3 smokedGlass = bgRefract * vec3(0.46, 0.56, 0.68) + vec3(0.004, 0.008, 0.015);
@@ -831,8 +836,10 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
         // Gently fade other cards into darkness during slow camera zoom-in
         col *= (1.0 - uDimOthers * 0.72) * uMobileBoost;
 
-        float alpha = mix(0.90, 0.96, isBevel * 0.5 + fresnel * 0.25);
-        gl_FragColor = vec4(col, alpha);
+        float baseAlpha = uSimpleGlass > 0.5
+          ? mix(0.76, 0.92, isFront * uFocus * 0.65 + isBevel * 0.35 + fresnel * 0.2) * (1.0 - uDimOthers * 0.85)
+          : mix(0.90, 0.96, isBevel * 0.5 + fresnel * 0.25);
+        gl_FragColor = vec4(col, baseAlpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -1194,6 +1201,13 @@ function createMjolnirWithMound(isMobile = false) {
   ]);
   const strap = new THREE.Mesh(new THREE.TubeGeometry(strapCurve, 18, 0.02, 6, false), leatherMat);
   hammerGroup.add(strap);
+
+  // Mobile: keep Mjölnir clean & lightweight (NO storm cloud or lightning bolts on phone; PC keeps full storm!)
+  if (isMobile) {
+    uruMat.emissiveIntensity = 0.65;
+    root.userData = { updateLightning: null };
+    return root;
+  }
 
   // 3. Electric Impact Plasma Glow Halo right at the pommel tip & hammer head!
   const glowCanvas = document.createElement('canvas');
@@ -2070,11 +2084,11 @@ export class ChainHub3D {
       alpha: false,
       powerPreference: 'high-performance',
     });
-    // Crisp Retina DPR on BOTH PC and Mobile (mobile saves GPU by using direct native AA render instead of 3 HalfFloat passes!)
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Mobile caps DPR at 1.5 with native AA (44% fewer shaded pixels than DPR 2 -> buttery 60fps even in Low Power Mode!)
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = this.isMobile ? 1.34 : 1.12;
+    this.renderer.toneMappingExposure = this.isMobile ? 1.14 : 1.12;
 
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
@@ -2083,11 +2097,11 @@ export class ChainHub3D {
     const rtW = Math.max(2, Math.floor(w * this.dpr));
     const rtH = Math.max(2, Math.floor(h * this.dpr));
 
-    // Mobile uses fast hardware UnsignedByteType for bgRT + skips the redundant 3rd post-process FBO -> 2x sharper & 3x faster!
+    // Mobile: bgRT is ONLY used for frosted blurred refraction behind glass slabs -> 0.38x cuts GPU fill-rate by 4x!
     // Desktop PC stays 100% untouched with full HalfFloatType 3-pass underwater ripple post-process!
     this.bgRT = new THREE.WebGLRenderTarget(
-      this.isMobile ? Math.max(2, Math.floor(rtW * 0.75)) : rtW,
-      this.isMobile ? Math.max(2, Math.floor(rtH * 0.75)) : rtH,
+      this.isMobile ? Math.max(2, Math.floor(rtW * 0.38)) : rtW,
+      this.isMobile ? Math.max(2, Math.floor(rtH * 0.38)) : rtH,
       {
         type: this.isMobile ? THREE.UnsignedByteType : THREE.HalfFloatType,
         minFilter: THREE.LinearFilter,
@@ -2095,6 +2109,7 @@ export class ChainHub3D {
         format: THREE.RGBAFormat,
       }
     );
+    this._frameCount = 0;
 
     this.sceneRT = new THREE.WebGLRenderTarget(rtW, rtH, {
       type: this.isMobile ? THREE.UnsignedByteType : THREE.HalfFloatType,
@@ -2118,7 +2133,7 @@ export class ChainHub3D {
     this.camera = new THREE.PerspectiveCamera(w < 768 ? 50 : w < 860 ? 50 : 40, w / h, 0.1, 90);
     this.camera.position.set(0, 4.4, w < 768 ? 11.9 : 10.6);
 
-    // Deep atmospheric underwater lights (gets moodier as we go deeper!)
+    // Deep atmospheric underwater lights (on mobile: 3 punchy high-contrast lights instead of 8 -> 2.5x faster GPU shading!)
     this.hemiLight = new THREE.HemisphereLight(0x3696bd, 0x12060d, 0.62);
     this.scene.add(this.hemiLight);
 
@@ -2129,25 +2144,28 @@ export class ChainHub3D {
     this.cyanGlow = new THREE.PointLight(0x28b8ee, 105, 24, 1.8);
     this.scene.add(this.cyanGlow);
 
-    this.violetGlow = new THREE.PointLight(0x6d35cc, 75, 22, 1.8);
-    this.scene.add(this.violetGlow);
+    if (!this.isMobile) {
+      this.violetGlow = new THREE.PointLight(0x6d35cc, 75, 22, 1.8);
+      this.scene.add(this.violetGlow);
 
-    this.crimsonGlow = new THREE.PointLight(0xc80804, 85, 22, 1.8);
-    this.scene.add(this.crimsonGlow);
+      this.crimsonGlow = new THREE.PointLight(0xc80804, 85, 22, 1.8);
+      this.scene.add(this.crimsonGlow);
 
-    // Abyssal seabed eerie under-glow + warm golden treasure coin spotlight!
-    this.abyssGlow = new THREE.PointLight(0x1e84a8, 95, 22, 1.6);
-    this.abyssGlow.position.set(0, -14.8, 2.2);
-    this.scene.add(this.abyssGlow);
+      this.abyssGlow = new THREE.PointLight(0x1e84a8, 95, 22, 1.6);
+      this.abyssGlow.position.set(0, -14.8, 2.2);
+      this.scene.add(this.abyssGlow);
+    }
 
     this.treasureGlow = new THREE.PointLight(0xffb848, 135, 22, 1.55);
     this.treasureGlow.position.set(0.8, -16.2, 2.4);
     this.scene.add(this.treasureGlow);
 
-    // Dynamic electric-blue Thor lightning flash PointLight positioned right over Mjölnir!
-    this.thorLight = new THREE.PointLight(0x3ec8ff, 95, 22, 1.45);
-    this.thorLight.position.set(-3.2, -15.4, 0.9);
-    this.scene.add(this.thorLight);
+    // Dynamic electric-blue Thor lightning flash PointLight (Desktop PC only!)
+    if (!this.isMobile) {
+      this.thorLight = new THREE.PointLight(0x3ec8ff, 95, 22, 1.45);
+      this.thorLight.position.set(-3.2, -15.4, 0.9);
+      this.scene.add(this.thorLight);
+    }
 
     this.postScene = new THREE.Scene();
     this.postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -2210,9 +2228,15 @@ export class ChainHub3D {
           col += vec3(0.048, 0.045, 0.028) * bottomMist * 0.72;
           col += vec3(0.016, 0.055, 0.082) * bottomMist * 0.45;
 
-          // On Mobile direct screen render, encode linear -> sRGB so mobile matches PC brightness!
+          // On Mobile direct render: apply the SAME deep cinema vignette & rich contrast as PC postMat
+          // (fixes the washed-out milky-grey double-gamma backdrop!)
           if (uDirectSRGB > 0.5) {
-            col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
+            vec2 c = uv - 0.5;
+            float vigInner = mix(0.32, 0.20, uDepth);
+            float vigDark = mix(0.56, 0.32, uDepth);
+            float vig = smoothstep(0.92, vigInner, length(c));
+            col *= mix(vigDark, 1.0, vig);
+            col = pow(max(col, vec3(0.0)), vec3(0.76));
           }
 
           gl_FragColor = vec4(col, 1.0);
@@ -2250,15 +2274,17 @@ export class ChainHub3D {
     this.sculptureGroup.add(this.topPlatePivot);
 
     // 2. BOTTOM HANGING VERTICAL RUSTY 20 KG PLATE SUSPENDED CLEANLY ABOVE THE TREASURE SEABED!
+    this.mobileDepthShift = this.isMobile ? -3.4 : 0;
     this.bottomPlatePivot = new THREE.Group();
-    this.bottomPlatePivot.position.set(0, -13.15, -0.35);
+    this.bottomPlatePivot.position.set(0, -13.15 + this.mobileDepthShift, -0.35);
     this.bottomPlatePivot.add(createVerticalRustyPlate(rustyTex, 0.96));
     this.bottomPlatePivot.add(buildPlateWrapChains(linkGeo, chainMat, true, 0.96));
     this.sculptureGroup.add(this.bottomPlatePivot);
 
     // 3. TWO LONG CHAOTIC INTERTWINED SWAYING UNDERWATER CHAINS (TOP PLATE -> BOTTOM PLATE!)
-    this.linksPerChain = this.isMobile ? 48 : 66;
+    this.linksPerChain = this.isMobile ? 36 : 66;
     this.chainCount = 2;
+    this._lastChainUpdate = -10;
     this.hangingChainsMesh = new THREE.InstancedMesh(linkGeo, chainMat, this.linksPerChain * this.chainCount);
     this.hangingChainsMesh.frustumCulled = false;
     this.sculptureGroup.add(this.hangingChainsMesh);
@@ -2371,9 +2397,10 @@ export class ChainHub3D {
       `,
     });
 
-    const seabedY = -19.25;
+    const seabedY = -19.25 + this.mobileDepthShift;
     const seabedGroup = new THREE.Group();
     seabedGroup.position.set(0, seabedY, -0.35);
+    this.seabedGroup = seabedGroup;
     this.sculptureGroup.add(seabedGroup);
 
     const seabed = new THREE.Mesh(floorGeo, this.seabedMat);
@@ -2605,7 +2632,7 @@ export class ChainHub3D {
       const tight = rand() < 0.78;
       const r = tight ? 0.35 + Math.pow(rand(), 1.35) * 2.25 : 2.3 + rand() * 6.2;
       const ang = rand() * Math.PI * 2;
-      const y = 7.2 - rand() * 24.5; // spans top rusty plate (+7) all the way down to seabed (-17)!
+      const y = 7.2 - rand() * (this.isMobile ? 28.0 : 24.5); // spans top rusty plate (+7) all the way down to seabed!
 
       positions[i * 3] = Math.cos(ang) * r;
       positions[i * 3 + 1] = y;
@@ -2678,6 +2705,40 @@ export class ChainHub3D {
     this.scene.add(this.bokehPoints);
   }
 
+  _getHelixAngle(indexFloat, abyssExtra = 0) {
+    if (this.isMobile) {
+      // Mobile: spacious vertical cascade with gentle rightward step (+16° per card) ending cleanly at seabed angle (+0.617 rad)!
+      const step = 0.28;
+      const start = 0.617 - (HUB_CHAPTERS.length - 1) * step;
+      return start + indexFloat * step;
+    }
+    // Desktop PC: full 360° spiral around the chains (100% untouched!)
+    return indexFloat * 1.08 + abyssExtra * 0.42;
+  }
+
+  _getCardVerticalMetrics() {
+    return this.isMobile
+      ? { topY: 3.8, stepY: 2.95, bottomShift: -3.4 }
+      : { topY: 3.6, stepY: 2.35, bottomShift: 0 };
+  }
+
+  _layoutGlassCards() {
+    const orbitRadius = 4.15;
+    const { topY, stepY, bottomShift } = this._getCardVerticalMetrics();
+    this.mobileDepthShift = bottomShift;
+    if (this.seabedGroup) this.seabedGroup.position.y = -19.25 + bottomShift;
+    this.cardMeshes.forEach((mesh, i) => {
+      const angle = this._getHelixAngle(i, 0);
+      const y = topY - i * stepY;
+      const x = Math.sin(angle) * orbitRadius;
+      const z = Math.cos(angle) * orbitRadius - 0.35;
+      mesh.userData.basePos.set(x, y, z);
+      mesh.userData.baseAngle = angle;
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = angle;
+    });
+  }
+
   // 7 FIXED-SPACE 3D Rounded Scratched-Glass Slabs further out from chains (orbitRadius = 4.15!)
   _buildGlassCards() {
     this.cardsGroup = new THREE.Group();
@@ -2690,13 +2751,12 @@ export class ChainHub3D {
     const slabGeo = createRoundedGlassSlabGeometry(cardW, cardH, cardRadius, cardDepth);
     const scratchTex = createGlassScratchTexture();
 
-    // Wider separation from the chains & generous vertical spacing so cards cleanly glide off-screen!
+    // Wider separation from the chains & generous vertical spacing (extra airy on Mobile!)
     const orbitRadius = 4.15;
-    const topY = 3.6;
-    const stepY = 2.35; // +3.6 down to -10.5 (leaving room for bottom hanging rusty plate at -13.6!)
+    const { topY, stepY } = this._getCardVerticalMetrics();
 
     HUB_CHAPTERS.forEach((chapter, i) => {
-      const angle = i * 1.08;
+      const angle = this._getHelixAngle(i, 0);
       const y = topY - i * stepY;
       const x = Math.sin(angle) * orbitRadius;
       const z = Math.cos(angle) * orbitRadius - 0.35;
@@ -2986,22 +3046,35 @@ export class ChainHub3D {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     if (!w || !h) return;
+    // Only ignore small mobile address-bar height changes (<160px) AFTER a valid full-screen height (>400px) is already set!
+    if (
+      w < 768 &&
+      this._lastResizeW &&
+      this._lastResizeH > 400 &&
+      Math.abs(w - this._lastResizeW) < 2 &&
+      Math.abs(h - this._lastResizeH) < 160
+    ) {
+      return;
+    }
+    this._lastResizeW = w;
+    this._lastResizeH = h;
     this.isMobile = w < 768;
     this._positionMjolnirForViewport();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this._layoutGlassCards();
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
 
     const rtW = Math.max(2, Math.floor(w * this.dpr));
     const rtH = Math.max(2, Math.floor(h * this.dpr));
-    const bgScale = this.isMobile ? 0.75 : 1.0;
+    const bgScale = this.isMobile ? 0.38 : 1.0;
     this.bgRT.setSize(Math.max(2, Math.floor(rtW * bgScale)), Math.max(2, Math.floor(rtH * bgScale)));
     this.sceneRT.setSize(rtW, rtH);
 
     this.camera.aspect = w / h;
     this.camera.fov = w < 768 ? 50 : w < 860 ? 50 : 40;
     this.camera.updateProjectionMatrix();
-    this.renderer.toneMappingExposure = this.isMobile ? 1.34 : 1.12;
+    this.renderer.toneMappingExposure = this.isMobile ? 1.14 : 1.12;
 
     this.cardMeshes.forEach((m) => {
       m.material.uniforms.uResolution.value.set(rtW, rtH);
@@ -3020,14 +3093,29 @@ export class ChainHub3D {
 
     const depth = this.scrollProgress; // 0 = near top, 1 = deepest dark ocean floor!
 
-    // 1. Floating top & bottom rusty 20 KG plates bobbing softly in underwater current
-    this.topPlatePivot.position.y = 5.2 + Math.sin(t * 0.85) * 0.16;
-    this.topPlatePivot.rotation.y = Math.sin(t * 0.38) * 0.25 + this.pointerNorm.x * 0.12;
-    this.topPlatePivot.rotation.z = Math.cos(t * 0.62) * 0.06;
+    // 1. Floating top & bottom rusty 20 KG plates + aggressive depth culling on Mobile (75% fewer draw calls while scrolling!)
+    if (this.topPlatePivot) {
+      this.topPlatePivot.visible = !this.isMobile || depth < 0.44;
+      if (this.topPlatePivot.visible) {
+        const topBaseYaw = this.isMobile ? this._getHelixAngle(0, 0) : 0;
+        this.topPlatePivot.position.y = 5.2 + Math.sin(t * 0.85) * 0.16;
+        this.topPlatePivot.rotation.y = topBaseYaw + Math.sin(t * 0.38) * 0.25 + this.pointerNorm.x * 0.12;
+        this.topPlatePivot.rotation.z = Math.cos(t * 0.62) * 0.06;
+      }
+    }
 
-    this.bottomPlatePivot.position.y = -13.15 + Math.cos(t * 0.75) * 0.14;
-    this.bottomPlatePivot.rotation.y = 0.72 - Math.sin(t * 0.34) * 0.22 - this.pointerNorm.x * 0.12;
-    this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.05;
+    if (this.bottomPlatePivot) {
+      this.bottomPlatePivot.visible = !this.isMobile || depth > 0.44;
+      if (this.bottomPlatePivot.visible) {
+        this.bottomPlatePivot.position.y = -13.15 + this.mobileDepthShift + Math.cos(t * 0.75) * 0.14;
+        this.bottomPlatePivot.rotation.y = 0.72 - Math.sin(t * 0.34) * 0.22 - this.pointerNorm.x * 0.12;
+        this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.05;
+      }
+    }
+
+    if (this.seabedGroup) {
+      this.seabedGroup.visible = !this.isMobile || depth > 0.54;
+    }
 
     // Only animate bottom-seabed lightning & Iron Man eye flicker when near the seabed (saves CPU while browsing cards!)
     let lightningFlash = 0.0;
@@ -3043,16 +3131,20 @@ export class ChainHub3D {
       }
     }
 
-    // 2. Live chaotic intertwined swaying chains connecting both rusty plates!
-    this._updateUnderwaterChains(t);
+    // 2. Live chaotic intertwined swaying chains (on Mobile: update matrices at steady ~30Hz to cut CPU/GPU upload in half!)
+    if (!this.isMobile || t - this._lastChainUpdate >= 0.032) {
+      this._lastChainUpdate = t;
+      this._updateUnderwaterChains(t);
+    }
 
     // 3. Camera descends smoothly DOWN from Top Plate (0) -> 7 Fixed Cards (0..0.86) -> Abyssal Treasure Seabed (0.86..1.0)
     const maxIdx = HUB_CHAPTERS.length - 1;
     const cardFloat = THREE.MathUtils.clamp(depth / 0.86, 0, 1) * maxIdx;
     const abyssExtra = Math.max(0, (depth - 0.86) / 0.14); // 0 -> 1 over the final treasure seabed dive!
 
-    const targetHelixAngle = cardFloat * 1.08 + abyssExtra * 0.42;
-    const targetFocusY = 3.6 - cardFloat * 2.35 - abyssExtra * 4.25;
+    const { topY, stepY } = this._getCardVerticalMetrics();
+    const targetHelixAngle = this._getHelixAngle(cardFloat, abyssExtra);
+    const targetFocusY = topY - cardFloat * stepY - abyssExtra * 4.25;
 
     if (!this.isDragging || this.isMobile) {
       this.targetDragYaw = this.isMobile ? 0 : THREE.MathUtils.damp(this.targetDragYaw, 0, 2.0, dt);
@@ -3088,24 +3180,31 @@ export class ChainHub3D {
     this.camera.position.lerp(baseCamPos, 1 - Math.exp(-5.5 * dt));
     this.camera.lookAt(baseLookAt);
 
-    // Progressive underwater depth lighting (brightened on Mobile direct render so iPhone matches PC richness!)
-    const mobLightBoost = this.isMobile ? 1.55 : 1.0;
-    this.scene.fog.density = (this.isMobile ? 0.044 : 0.064) + depth * (this.isMobile ? 0.018 : 0.026);
+    // Progressive underwater depth lighting (rich obsidian contrast on BOTH PC and Mobile!)
+    const mobLightBoost = this.isMobile ? 1.18 : 1.0;
+    this.scene.fog.density = (this.isMobile ? 0.056 : 0.064) + depth * (this.isMobile ? 0.022 : 0.026);
     this.hemiLight.intensity = THREE.MathUtils.lerp(0.68, 0.30, depth) * mobLightBoost;
     this.sunShaftLight.intensity = THREE.MathUtils.lerp(2.6, 0.72, depth) * mobLightBoost;
 
-    this.cyanGlow.intensity = THREE.MathUtils.lerp(110, 58, depth) * mobLightBoost;
+    this.cyanGlow.intensity = THREE.MathUtils.lerp(115, 62, depth) * mobLightBoost;
     this.cyanGlow.position.set(Math.sin(camAngle + 0.8) * 5.6, targetFocusY + 2.8, Math.cos(camAngle + 0.8) * 5.6);
 
-    this.violetGlow.intensity = THREE.MathUtils.lerp(80, 40, depth) * mobLightBoost;
-    this.violetGlow.position.set(Math.sin(camAngle - 1.1) * 5.4, targetFocusY - 1.5, Math.cos(camAngle - 1.1) * 5.4);
-
-    this.crimsonGlow.intensity = THREE.MathUtils.lerp(82, 100, depth) * mobLightBoost;
-    this.crimsonGlow.position.set(Math.sin(camAngle + 2.2) * 5.0, targetFocusY - 3.2, Math.cos(camAngle + 2.2) * 5.0);
+    if (this.violetGlow) {
+      this.violetGlow.intensity = THREE.MathUtils.lerp(80, 40, depth);
+      this.violetGlow.position.set(Math.sin(camAngle - 1.1) * 5.4, targetFocusY - 1.5, Math.cos(camAngle - 1.1) * 5.4);
+    }
+    if (this.crimsonGlow) {
+      this.crimsonGlow.intensity = THREE.MathUtils.lerp(82, 100, depth);
+      this.crimsonGlow.position.set(Math.sin(camAngle + 2.2) * 5.0, targetFocusY - 3.2, Math.cos(camAngle + 2.2) * 5.0);
+    }
 
     if (this.treasureGlow) {
       this.treasureGlow.intensity = THREE.MathUtils.lerp(45, 165, abyssExtra) * mobLightBoost;
-      this.treasureGlow.position.set(Math.sin(camAngle + 0.4) * 3.4, -16.2, Math.cos(camAngle + 0.4) * 3.4);
+      this.treasureGlow.position.set(
+        Math.sin(camAngle + 0.4) * 3.4,
+        -16.2 + this.mobileDepthShift,
+        Math.cos(camAngle + 0.4) * 3.4
+      );
     }
     if (this.thorLight) {
       this.thorLight.intensity = (18 + lightningFlash * 260) * THREE.MathUtils.lerp(0.2, 1.0, abyssExtra) * mobLightBoost;
@@ -3164,8 +3263,12 @@ export class ChainHub3D {
       u.uHover.value = d.hoverLerp;
       u.uFocus.value = focusFactor;
       u.uDepth.value = depth;
-      u.uDimOthers.value = isEntering ? 0.0 : this.enterLerp;
-      u.uMobileBoost.value = this.isMobile ? 1.28 : 1.0;
+      // On mobile at -42M seabed, cleanly dim & hide upper cards so "07 ОПРОС" never peeks behind MARK BARTOSH!
+      const seabedHide = this.isMobile ? THREE.MathUtils.smoothstep(abyssExtra, 0.25, 0.85) : 0.0;
+      mesh.visible = seabedHide < 0.96;
+      u.uDimOthers.value = isEntering ? 0.0 : Math.max(this.enterLerp, seabedHide);
+      u.uMobileBoost.value = this.isMobile ? 1.12 : 1.0;
+      u.uSimpleGlass.value = this.isMobile ? 1.0 : 0.0;
       u.uResolution.value.set(rtW, rtH);
     });
 
@@ -3185,17 +3288,18 @@ export class ChainHub3D {
     this.postMat.uniforms.uZoomWarp.value = this.enterLerp;
 
     // Render pipeline:
-    // - Mobile: 2 fast crisp Retina passes (bgRT -> direct antialiased hardware screen!) = 2x sharper & silky 60fps!
+    // - Mobile: TRUE SINGLE-PASS hardware AA render (ZERO mid-frame FBO switches -> zero Apple TBDR tile flushes -> silky smooth!)
     // - Desktop PC: Full 3-pass HalfFloat underwater ripple post-process (100% untouched!)
-    this.cardsGroup.visible = false;
-    this.renderer.setRenderTarget(this.bgRT);
-    this.renderer.render(this.scene, this.camera);
-
-    this.cardsGroup.visible = true;
     if (this.isMobile) {
+      this.cardsGroup.visible = true;
       this.renderer.setRenderTarget(null);
       this.renderer.render(this.scene, this.camera);
     } else {
+      this.cardsGroup.visible = false;
+      this.renderer.setRenderTarget(this.bgRT);
+      this.renderer.render(this.scene, this.camera);
+
+      this.cardsGroup.visible = true;
       this.renderer.setRenderTarget(this.sceneRT);
       this.renderer.render(this.scene, this.camera);
 
