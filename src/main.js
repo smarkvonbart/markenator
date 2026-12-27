@@ -156,65 +156,19 @@ function boot() {
   const marquee = document.getElementById('hero-marquee');
   const signMeta = document.getElementById('hero-sign-meta');
   const autograph = document.getElementById('hero-autograph');
-  const bgVideo = document.getElementById('hero-bg-video');
+  const bgPhoto = document.getElementById('hero-bg-photo');
   const progressBar = document.getElementById('scroll-progress-bar');
 
-  if (bgVideo) {
-    // Load dedicated vertical 43s video on mobile (keeps horizontal video untouched on PC!)
-    const isMobileScreen = window.matchMedia('(max-width: 767px)').matches;
-    bgVideo.muted = true;
-    bgVideo.defaultMuted = true;
-    bgVideo.playsInline = true;
-    bgVideo.setAttribute('muted', '');
-    bgVideo.setAttribute('playsinline', '');
-    bgVideo.setAttribute('webkit-playsinline', '');
-    bgVideo.removeAttribute('controls');
-
-    if (isMobileScreen) {
-      bgVideo.poster = './images/hero-mobile-poster.jpg';
-      bgVideo.src = './video/hero-bg-mobile.mp4';
-    } else {
-      bgVideo.src = './video/hero-bg-1223.mp4';
-    }
-    bgVideo.load();
-
-    const tryPlayVideo = () => {
-      bgVideo.muted = true;
-      const p = bgVideo.play();
-      if (p && typeof p.catch === 'function') p.catch(() => {});
-    };
-
-    if (bgVideo.readyState >= 2) {
+  if (bgPhoto) {
+    if (bgPhoto.complete && bgPhoto.naturalWidth > 0) {
       videoReady = true;
-      tryPlayVideo();
     } else {
-      const markVid = () => {
+      const markBg = () => {
         videoReady = true;
-        tryPlayVideo();
       };
-      bgVideo.addEventListener('loadeddata', markVid, { once: true });
-      bgVideo.addEventListener('canplay', markVid, { once: true });
-      bgVideo.addEventListener('error', () => {
-        videoReady = true;
-      }, { once: true });
+      bgPhoto.addEventListener('load', markBg, { once: true });
+      bgPhoto.addEventListener('error', markBg, { once: true });
     }
-
-    // iOS Low Power Mode / Telegram / Instagram WebView autoplay unlock on very first user touch or scroll
-    const unlockVideo = () => {
-      if (bgVideo.paused) tryPlayVideo();
-      if (!bgVideo.paused) {
-        window.removeEventListener('touchstart', unlockVideo);
-        window.removeEventListener('pointerdown', unlockVideo);
-        window.removeEventListener('scroll', unlockVideo);
-      }
-    };
-    window.addEventListener('touchstart', unlockVideo, { passive: true });
-    window.addEventListener('pointerdown', unlockVideo, { passive: true });
-    window.addEventListener('scroll', unlockVideo, { passive: true });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && bgVideo.paused) tryPlayVideo();
-    });
-    tryPlayVideo();
   } else {
     videoReady = true;
   }
@@ -326,21 +280,26 @@ function boot() {
       autograph.style.opacity = sigP > 0.005 ? '1' : '0';
 
       const windows = [
-        [0.0, 0.28],
-        [0.2, 0.46],
-        [0.4, 0.68],
-        [0.62, 0.82],
-        [0.74, 0.98],
+        [0.0, 0.16],  // M
+        [0.11, 0.26], // a
+        [0.21, 0.35], // r
+        [0.30, 0.46], // k
+        [0.41, 0.55], // e
+        [0.50, 0.64], // n
+        [0.59, 0.73], // a
+        [0.68, 0.81], // t
+        [0.76, 0.89], // o
+        [0.84, 0.98], // r
       ];
 
       strokes.forEach((path, i) => {
-        const [start, end] = windows[i];
+        const [start, end] = windows[i] || [0, 1];
         const local = Math.max(0, Math.min(1, (sigP - start) / (end - start)));
-        const eased = 1 - Math.pow(1 - local, 2.2);
+        const eased = 1 - Math.pow(1 - local, 2.0);
         path.style.strokeDashoffset = `${strokeLengths[i] * (1 - eased)}`;
       });
 
-      const lockAlpha = Math.max(0, Math.min(1, (sigP - 0.92) / 0.08));
+      const lockAlpha = Math.max(0, Math.min(1, (sigP - 0.94) / 0.06));
       sigFullLock.setAttribute('opacity', `${lockAlpha}`);
     },
   });
@@ -421,7 +380,6 @@ function boot() {
   const panels = Array.from(document.querySelectorAll('.chapter-panel'));
   const leftNavBtns = Array.from(document.querySelectorAll('.at-nav-link'));
   const liveLabel = document.getElementById('hub-live-label');
-  const scrollThumb = document.getElementById('at-scroll-thumb');
   const hubStage = document.getElementById('hub-stage');
 
   let currentChapterId = null;
@@ -770,11 +728,6 @@ function boot() {
             ? `ГЛУБИНА -${currentDepthMeters}M // ДНО`
             : `ГЛУБИНА -${currentDepthMeters}M · SCROLL ↓`;
       }
-      if (scrollThumb) {
-        const rail = scrollThumb.parentElement;
-        const maxTravel = Math.max(0, (rail?.clientHeight || 300) - scrollThumb.clientHeight);
-        scrollThumb.style.transform = `translateY(${self.progress * maxTravel}px)`;
-      }
     },
   });
 
@@ -793,13 +746,6 @@ function boot() {
     const hubVisible = !hubRect || (hubRect.bottom > -80 && hubRect.top < vh + 120);
     heroGL.setPaused(!heroVisible);
     hub3D.setInView(hubVisible);
-    if (bgVideo) {
-      if (heroVisible && bgVideo.paused) {
-        bgVideo.play().catch(() => {});
-      } else if (!heroVisible && !bgVideo.paused) {
-        bgVideo.pause();
-      }
-    }
   };
   window.addEventListener('scroll', syncWebGLVisibility, { passive: true });
   syncWebGLVisibility();

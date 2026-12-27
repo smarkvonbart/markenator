@@ -93,9 +93,8 @@
         <button type="button" class="nav-jump" data-open-chapter="about">ОБО МНЕ</button>
         <button type="button" class="nav-jump" data-open-chapter="achievements">ДОСТИЖЕНИЯ</button>
         <button type="button" class="nav-jump" data-open-chapter="sailing">SAILING</button>
-        <button type="button" class="nav-jump" data-open-chapter="friends">FRIENDS</button>
         <button type="button" class="nav-jump nav-jump--red" data-open-chapter="pain-zone">PAIN ZONE</button>
-        <button type="button" class="nav-jump" data-open-chapter="collab">СОТРУДНИЧЕСТВО</button>
+        <button type="button" class="nav-jump" data-open-chapter="collab">МОИ КАНАЛЫ</button>
         <button type="button" class="nav-jump nav-jump--red" data-open-chapter="survey">ОПРОС</button>
         <div class="nav-drawer__socials">
           <a href="https://vk.ru/bartosh_mark" target="_blank" rel="noopener noreferrer">VK ↗</a>
@@ -118,17 +117,14 @@
       <section class="hero-track" id="hero">
         <div class="hero-sticky">
           <div class="hero-dark-backdrop" id="hero-dark-backdrop" aria-hidden="true">
-            <video
-              class="hero-bg-video"
-              id="hero-bg-video"
-              autoplay
-              muted
-              loop
-              playsinline
-              webkit-playsinline
-              disablepictureinpicture
-              preload="auto"
-            ></video>
+            <img
+              class="hero-bg-photo"
+              id="hero-bg-photo"
+              src="./images/hero-sailing-bg.jpg"
+              alt=""
+              decoding="async"
+              fetchpriority="high"
+            />
             <div class="hero-bg-video-scrim"></div>
 
             <svg class="hero-dark-topo" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
@@ -172,68 +168,123 @@
           <div class="hero-autograph" id="hero-autograph" aria-hidden="true">
             <svg
               class="autograph-svg"
-              viewBox="0 0 1170 1114"
+              viewBox="0 0 1235 343"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
               <defs>
                 <mask id="sig-reveal-mask" maskUnits="userSpaceOnUse">
-                  <rect x="0" y="0" width="1170" height="1114" fill="black" />
+                  <rect x="0" y="0" width="1235" height="343" fill="black" />
+                  <!-- 1. M -->
                   <path
                     class="sig-stroke"
                     data-order="1"
-                    d="M 880 35 C 620 260, 290 420, 200 545 C 165 660, 205 845, 360 912 C 520 950, 628 790, 610 645"
+                    d="M 42 322 L 62 110 L 95 178 L 146 84 L 128 324"
                     stroke="white"
-                    stroke-width="125"
+                    stroke-width="48"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   />
+                  <!-- 2. a -->
                   <path
                     class="sig-stroke"
                     data-order="2"
-                    d="M 332 420 C 395 570, 488 710, 455 832 C 420 905, 330 855, 360 715 C 392 565, 488 492, 565 512"
+                    d="M 248 206 C 182 212, 166 286, 206 296 C 244 300, 272 246, 278 196 L 266 294"
                     stroke="white"
-                    stroke-width="125"
+                    stroke-width="48"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   />
+                  <!-- 3. r -->
                   <path
                     class="sig-stroke"
                     data-order="3"
-                    d="M 555 470 C 585 595, 635 718, 686 650 C 715 585, 710 435, 712 385 L 758 1025 M 715 510 C 745 410, 810 342, 846 385 C 898 458, 892 575, 755 605"
+                    d="M 346 174 L 336 284 M 342 238 C 362 206, 386 184, 410 166"
                     stroke="white"
-                    stroke-width="125"
+                    stroke-width="48"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   />
+                  <!-- 4. k -->
                   <path
                     class="sig-stroke"
                     data-order="4"
-                    d="M 832 375 C 915 262, 1132 242, 1160 75 M 958 282 L 1018 545 C 960 568, 860 535, 835 425"
+                    d="M 492 24 L 450 286 M 552 146 L 474 224 L 516 278"
                     stroke="white"
-                    stroke-width="125"
+                    stroke-width="48"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   />
+                  <!-- 5. e -->
                   <path
                     class="sig-stroke"
                     data-order="5"
-                    d="M 170 960 L 1160 202 M 182 960 L 1168 275"
+                    d="M 594 190 C 618 184, 628 156, 610 152 C 578 150, 566 218, 586 250 C 604 264, 636 260, 660 258"
                     stroke="white"
-                    stroke-width="135"
+                    stroke-width="48"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   />
-                  <rect id="sig-full-lock" x="0" y="0" width="1170" height="1114" fill="white" opacity="0" />
+                  <!-- 6. n -->
+                  <path
+                    class="sig-stroke"
+                    data-order="6"
+                    d="M 702 152 L 690 288 M 712 222 C 722 174, 738 158, 748 168 C 760 184, 764 238, 764 286"
+                    stroke="white"
+                    stroke-width="48"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <!-- 7. a -->
+                  <path
+                    class="sig-stroke"
+                    data-order="7"
+                    d="M 880 174 C 824 176, 808 206, 814 250 C 822 274, 858 264, 882 198 L 886 146 L 884 268"
+                    stroke="white"
+                    stroke-width="48"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <!-- 8. t -->
+                  <path
+                    class="sig-stroke"
+                    data-order="8"
+                    d="M 988 118 L 988 274 M 934 192 L 1024 192"
+                    stroke="white"
+                    stroke-width="48"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <!-- 9. o -->
+                  <path
+                    class="sig-stroke"
+                    data-order="9"
+                    d="M 1094 134 C 1052 138, 1038 186, 1046 234 C 1056 260, 1098 250, 1106 196 C 1110 158, 1104 134, 1094 134"
+                    stroke="white"
+                    stroke-width="48"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <!-- 10. r -->
+                  <path
+                    class="sig-stroke"
+                    data-order="10"
+                    d="M 1142 110 L 1142 226 M 1148 182 C 1168 150, 1188 128, 1210 108"
+                    stroke="white"
+                    stroke-width="48"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <rect id="sig-full-lock" x="0" y="0" width="1235" height="343" fill="white" opacity="0" />
                 </mask>
               </defs>
 
               <image
-                href="./images/signature-blue.png"
+                href="./images/markenator-handwritten.png"
                 x="0"
                 y="0"
-                width="1170"
-                height="1114"
+                width="1235"
+                height="343"
                 mask="url(#sig-reveal-mask)"
               />
             </svg>
@@ -255,9 +306,8 @@
               <li><button type="button" class="at-nav-link is-active" data-nav-chapter="about">-&gt; ОБО МНЕ</button></li>
               <li><button type="button" class="at-nav-link" data-nav-chapter="achievements">-&gt; ДОСТИЖЕНИЯ</button></li>
               <li><button type="button" class="at-nav-link" data-nav-chapter="sailing">-&gt; SAILING</button></li>
-              <li><button type="button" class="at-nav-link" data-nav-chapter="friends">-&gt; FRIENDS</button></li>
               <li><button type="button" class="at-nav-link at-nav-link--red" data-nav-chapter="pain-zone">-&gt; PAIN ZONE</button></li>
-              <li><button type="button" class="at-nav-link" data-nav-chapter="collab">-&gt; СОТРУДНИЧЕСТВО</button></li>
+              <li><button type="button" class="at-nav-link" data-nav-chapter="collab">-&gt; МОИ КАНАЛЫ</button></li>
               <li><button type="button" class="at-nav-link at-nav-link--red" data-nav-chapter="survey">-&gt; ОПРОС</button></li>
             </ul>
             <button type="button" class="at-prompt-pill" data-open-chapter="survey">
@@ -278,10 +328,6 @@
             <div class="legal-meta-note legal-meta-note--hub">
               * Meta признана экстремистской организацией и запрещена в РФ
             </div>
-          </div>
-
-          <div class="at-scroll-rail" aria-hidden="true">
-            <div class="at-scroll-rail__thumb" id="at-scroll-thumb"></div>
           </div>
         </div>
       </section>
@@ -418,7 +464,7 @@
             <button type="button" class="modal-nav-btn" id="modal-prev" aria-label="Предыдущий раздел">← ПРЕД</button>
             <button type="button" class="modal-nav-btn" id="modal-next" aria-label="Следующий раздел">СЛЕД →</button>
             <button type="button" class="modal-close-btn" data-close-modal aria-label="Закрыть и вернуться к 3D">
-              <span>← CLOSE</span>
+              <span>Закрыть</span>
             </button>
           </div>
         </div>
@@ -696,48 +742,7 @@
             </div>
           </article>
 
-          <!-- ==================== 04. FRIENDS ==================== -->
-          <article class="chapter-panel" data-panel="friends">
-            <div class="chapter-strip chapter-strip--friends">
-              <img
-                src="./images/friends-strip.jpg?v=7"
-                alt="Друзья под парусом"
-                class="chapter-strip__img chapter-strip__img--friends"
-              />
-              <div class="chapter-strip__scrim chapter-strip__scrim--friends"></div>
-              <div class="chapter-strip__inner chapter-strip__inner--right modal-container">
-                <h2 class="chapter-strip__title">FRIENDS</h2>
-              </div>
-            </div>
-
-            <div class="modal-container modal-pad">
-              <div class="editorial-spread editorial-spread--photo-right">
-                <div class="editorial-copy">
-                  <p class="story-lead">
-                    У меня появилось много классных друзей по всей России.
-                  </p>
-                  <p class="story-body">
-                    Я вижусь с лучшим другом раз в год, но для нас это самая весёлая неделя)
-                  </p>
-
-                  <blockquote class="pull-quote pull-quote--sky">
-                    <p class="pull-quote__text">
-                      «Я называю его братом, потому что когда я резал лук и плакал, он был рядом.»
-                    </p>
-                    <footer class="pull-quote__author">c: Джейсон Стэйтем</footer>
-                  </blockquote>
-                </div>
-
-                <figure class="athlete-frame tilt-card">
-                  <div class="athlete-frame__inner">
-                    <img src="./images/friends.jpg" alt="Друзья на закате" />
-                  </div>
-                </figure>
-              </div>
-            </div>
-          </article>
-
-          <!-- ==================== 05. PAIN ZONE ==================== -->
+          <!-- ==================== 04. PAIN ZONE ==================== -->
           <article class="chapter-panel chapter-panel--pain" data-panel="pain-zone">
             <div class="chapter-strip chapter-strip--pain">
               <img
@@ -764,12 +769,8 @@
 
                 <div class="editorial-copy">
                   <p class="story-lead">
-                    Я начал ходить в зал, чтобы классно выглядеть и нравиться девочкам. Теперь живу в
-                    зале и нравлюсь только мальчикам.
-                  </p>
-
-                  <p class="pain-ps">
-                    <strong>P.S.</strong> Я всё ещё по девочкам (всегда был, есть и буду).
+                    Я уже два года живу с залом. И теперь это для меня не просто хобби, а образ
+                    жизни. Ведь я провожу там большую часть своего времени.
                   </p>
 
                   <blockquote class="pull-quote pull-quote--red">
@@ -784,15 +785,11 @@
             </div>
           </article>
 
-          <!-- ==================== 06. СОТРУДНИЧЕСТВО ==================== -->
+          <!-- ==================== 05. МОИ КАНАЛЫ ==================== -->
           <article class="chapter-panel" data-panel="collab">
             <div class="modal-container">
               <div class="collab-hero">
-                <h2 class="ach-title">СОТРУДНИЧЕСТВО <span class="accent-sky">&amp; ОБЩЕНИЕ</span></h2>
-                <p class="story-lead">
-                  Я открыт к общению, идеям и предложениям. Поэтому, если вам в голову взбредёт
-                  доплыть до Карибов и посмотреть пиратов — пишите)
-                </p>
+                <h2 class="ach-title">МОИ <span class="accent-sky">КАНАЛЫ</span></h2>
               </div>
 
               <div class="collab-grid">

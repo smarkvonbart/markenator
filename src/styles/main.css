@@ -357,26 +357,15 @@ html.is-modal-open body {
   justify-content: center;
 }
 
-.hero-bg-video {
+.hero-bg-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.75) contrast(1.08) brightness(0.72);
+  object-position: 44% 52%;
+  filter: saturate(0.92) contrast(1.06) brightness(0.68);
   pointer-events: none;
-}
-
-/* Hide iOS Safari / Telegram / Instagram WebView default grey play-button overlay */
-.hero-bg-video::-webkit-media-controls,
-.hero-bg-video::-webkit-media-controls-enclosure,
-.hero-bg-video::-webkit-media-controls-panel,
-.hero-bg-video::-webkit-media-controls-play-button,
-.hero-bg-video::-webkit-media-controls-start-playback-button {
-  display: none !important;
-  -webkit-appearance: none !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
 }
 
 .hero-bg-video-scrim {
@@ -531,11 +520,11 @@ html.is-modal-open body {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -48%);
-  width: clamp(320px, 50vw, 680px);
+  width: clamp(320px, 68vw, 820px);
   z-index: 5;
   pointer-events: none;
   opacity: 0;
-  filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.72));
 }
 .autograph-svg {
   width: 100%;
@@ -709,27 +698,6 @@ html.is-modal-open body {
   .at-socials a:hover {
     color: #ffffff;
   }
-}
-
-/* Exact Active Theory Thin White Right-Edge Scroll Thumb */
-.at-scroll-rail {
-  position: absolute;
-  right: 10px;
-  top: 96px;
-  bottom: 96px;
-  width: 6px;
-  z-index: 12;
-  pointer-events: none;
-}
-
-.at-scroll-rail__thumb {
-  width: 6px;
-  height: 54px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 0 12px rgba(104, 198, 255, 0.55);
-  transform: translateY(0);
-  will-change: transform;
 }
 
 /* ==========================================================================
@@ -2084,7 +2052,10 @@ html.is-modal-open body {
     display: none;
   }
   .hero-autograph {
-    width: min(86vw, 355px);
+    width: min(92vw, 410px);
+  }
+  .hero-bg-photo {
+    object-position: 39% 54%;
   }
   .hero-sign-meta {
     top: max(76px, calc(env(safe-area-inset-top) + 64px));
@@ -2160,10 +2131,6 @@ html.is-modal-open body {
   }
   .at-socials {
     display: none;
-  }
-  .at-scroll-rail {
-    right: 6px;
-    height: 110px;
   }
 
   /* Full-bleed edge-to-edge Mobile Chapter Modal: pinned top bar NEVER clipped, crisp 60fps scroll, swipe-down to exit! */
