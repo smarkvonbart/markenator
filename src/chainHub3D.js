@@ -2282,8 +2282,9 @@ export class ChainHub3D {
     this.sculptureGroup.add(this.bottomPlatePivot);
 
     // 3. TWO LONG CHAOTIC INTERTWINED SWAYING UNDERWATER CHAINS (TOP PLATE -> BOTTOM PLATE!)
-    this.linksPerChain = this.isMobile ? 48 : 66;
+    this.linksPerChain = this.isMobile ? 36 : 66;
     this.chainCount = 2;
+    this._lastChainUpdate = -10;
     this.hangingChainsMesh = new THREE.InstancedMesh(linkGeo, chainMat, this.linksPerChain * this.chainCount);
     this.hangingChainsMesh.frustumCulled = false;
     this.sculptureGroup.add(this.hangingChainsMesh);
@@ -3045,6 +3046,9 @@ export class ChainHub3D {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     if (!w || !h) return;
+    // Ignore mobile address-bar height-only changes so Three.js NEVER reallocates framebuffers mid-scroll!
+    if (w < 768 && this._lastResizeW && Math.abs(w - this._lastResizeW) < 2) return;
+    this._lastResizeW = w;
     this.isMobile = w < 768;
     this._positionMjolnirForViewport();
     this._layoutGlassCards();
@@ -3118,8 +3122,11 @@ export class ChainHub3D {
       }
     }
 
-    // 2. Live chaotic intertwined swaying chains connecting both rusty plates!
-    this._updateUnderwaterChains(t);
+    // 2. Live chaotic intertwined swaying chains (on Mobile: update matrices at steady ~30Hz to cut CPU/GPU upload in half!)
+    if (!this.isMobile || t - this._lastChainUpdate >= 0.032) {
+      this._lastChainUpdate = t;
+      this._updateUnderwaterChains(t);
+    }
 
     // 3. Camera descends smoothly DOWN from Top Plate (0) -> 7 Fixed Cards (0..0.86) -> Abyssal Treasure Seabed (0.86..1.0)
     const maxIdx = HUB_CHAPTERS.length - 1;

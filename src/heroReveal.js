@@ -656,9 +656,11 @@ export class LandoHeroGL {
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    // Ignore mobile address-bar height-only jitters so WebGL never reallocates textures mid-scroll!
+    if (rect.width < 768 && this.width && Math.abs(rect.width - this.width) < 2) return;
     this.width = rect.width;
     this.height = rect.height;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, rect.width < 768 ? 1.5 : 2);
     this.canvas.width = Math.round(this.width * this.dpr);
     this.canvas.height = Math.round(this.height * this.dpr);
     if (this.gl) {

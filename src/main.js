@@ -6,6 +6,8 @@ import { ChainHub3D, HUB_CHAPTERS } from './chainHub3D.js';
 import { SURVEY_CONFIG } from './surveyConfig.js';
 
 gsap.registerPlugin(ScrollTrigger);
+// Prevent GSAP ScrollTrigger from recalculating page height & jumping when mobile browser address bars collapse/expand!
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 function boot() {
   // Always start right at the very top (Mark's Hero portrait!) on every page load/reload
