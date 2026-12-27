@@ -46,17 +46,8 @@ export const HUB_CHAPTERS = [
     image: './images/sailing-strip.jpg',
   },
   {
-    id: 'friends',
-    index: '04',
-    title: 'FRIENDS',
-    subtitle: 'ЛЮДИ ПО ВСЕЙ РОССИИ',
-    meta: 'РЕГАТЫ · РОССИЯ',
-    accent: '#68c6ff',
-    image: './images/friends-strip.jpg?v=7',
-  },
-  {
     id: 'pain-zone',
-    index: '05',
+    index: '04',
     title: 'PAIN ZONE',
     subtitle: '2 ГОДА В ЗАЛЕ',
     meta: 'GYM · IRON',
@@ -65,9 +56,9 @@ export const HUB_CHAPTERS = [
   },
   {
     id: 'collab',
-    index: '06',
-    title: 'СОТРУДНИЧЕСТВО',
-    subtitle: 'ИДЕИ · ПРЕДЛОЖЕНИЯ · СВЯЗЬ',
+    index: '05',
+    title: 'МОИ КАНАЛЫ',
+    subtitle: 'VK · YOUTUBE · СОЦСЕТИ',
     meta: '@BARTOSH_MARK',
     accent: '#68c6ff',
     image: './images/collab-card.jpg?v=8',
@@ -75,7 +66,7 @@ export const HUB_CHAPTERS = [
   },
   {
     id: 'survey',
-    index: '07',
+    index: '06',
     title: 'ОПРОС',
     subtitle: 'ПРОГОЛОСУЙ ЗА КОНТЕНТ',
     meta: 'ТВОЁ МНЕНИЕ',
@@ -659,10 +650,6 @@ function buildGlassCardMediaTexture(chapter, img = null) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(`${chapter.index} // ${chapter.meta}`, 52, 54);
-
-  ctx.fillStyle = 'rgba(245, 248, 255, 0.78)';
-  ctx.textAlign = 'right';
-  ctx.fillText('[ ENTER ↗ ]', w - 52, 54);
 
   // Monumental spaced Active Theory-style centered title
   ctx.textAlign = 'center';
@@ -2712,14 +2699,14 @@ export class ChainHub3D {
       const start = 0.617 - (HUB_CHAPTERS.length - 1) * step;
       return start + indexFloat * step;
     }
-    // Desktop PC: full 360° spiral around the chains (100% untouched!)
-    return indexFloat * 1.08 + abyssExtra * 0.42;
+    // Desktop PC: full 360° spiral around the chains across 6 cards (ends cleanly facing the seabed!)
+    return indexFloat * 1.296 + abyssExtra * 0.42;
   }
 
   _getCardVerticalMetrics() {
     return this.isMobile
-      ? { topY: 3.8, stepY: 2.95, bottomShift: -3.4 }
-      : { topY: 3.6, stepY: 2.35, bottomShift: 0 };
+      ? { topY: 3.8, stepY: 3.15, bottomShift: -1.6 }
+      : { topY: 3.6, stepY: 2.82, bottomShift: 0 };
   }
 
   _layoutGlassCards() {
