@@ -3046,9 +3046,18 @@ export class ChainHub3D {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     if (!w || !h) return;
-    // Ignore mobile address-bar height-only changes so Three.js NEVER reallocates framebuffers mid-scroll!
-    if (w < 768 && this._lastResizeW && Math.abs(w - this._lastResizeW) < 2) return;
+    // Only ignore small mobile address-bar height changes (<160px) AFTER a valid full-screen height (>400px) is already set!
+    if (
+      w < 768 &&
+      this._lastResizeW &&
+      this._lastResizeH > 400 &&
+      Math.abs(w - this._lastResizeW) < 2 &&
+      Math.abs(h - this._lastResizeH) < 160
+    ) {
+      return;
+    }
     this._lastResizeW = w;
+    this._lastResizeH = h;
     this.isMobile = w < 768;
     this._positionMjolnirForViewport();
     this._layoutGlassCards();
