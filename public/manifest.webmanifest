@@ -1,0 +1,19 @@
+{
+  "name": "Mark Bartosh — Markenator",
+  "short_name": "Markenator",
+  "description": "Бартош Марк (@bartosh_mark) — Iron & Sailing",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05080f",
+  "theme_color": "#05080f",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
