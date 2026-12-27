@@ -704,6 +704,7 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
       uDepth: { value: 0 },
       uDimOthers: { value: 0 }, // dims non-selected cards during slow camera pull-in!
       uMobileBoost: { value: 1.0 },
+      uSimpleGlass: { value: 0.0 }, // 1.0 on Mobile -> single-pass real alpha glass (ZERO bgRT FBO flush = silky 60fps on iPhone!)
       uAccent: { value: new THREE.Color(accentHex) },
       uFogColor: { value: new THREE.Color(0x020409) },
       uFogDensity: { value: 0.082 },
@@ -734,6 +735,7 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
       uniform float uDepth;
       uniform float uDimOthers;
       uniform float uMobileBoost;
+      uniform float uSimpleGlass;
       uniform vec3 uAccent;
       uniform vec3 uFogColor;
       uniform float uFogDensity;
@@ -760,26 +762,29 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
         float frostCloud = surf.g;
         float specks = surf.b;
 
-        // Strong optical refraction through THICK solid glass block & angled beveled walls!
-        vec2 refractOffset = N.xy * (0.052 + isBevel * 0.125) + vec2(scratches - 0.15, frostCloud - 0.15) * 0.016;
+        vec3 bgRefract;
+        if (uSimpleGlass > 0.5) {
+          // Mobile single-pass fast smoked crystal base (chains & bokeh show straight through via native GPU alpha!)
+          bgRefract = vec3(0.024, 0.052, 0.092) + vec3(0.012, 0.032, 0.056) * frostCloud;
+        } else {
+          // Desktop PC: full optical refraction + 5-tap frosted blur through bgRT (100% untouched!)
+          vec2 refractOffset = N.xy * (0.052 + isBevel * 0.125) + vec2(scratches - 0.15, frostCloud - 0.15) * 0.016;
+          float disp = (0.005 + fresnel * 0.012 + isBevel * 0.024) * (1.0 - uHover * 0.25);
+          vec2 uvR = clamp(screenUV + refractOffset + vec2(disp, 0.0), 0.002, 0.998);
+          vec2 uvG = clamp(screenUV + refractOffset, 0.002, 0.998);
+          vec2 uvB = clamp(screenUV + refractOffset - vec2(disp, 0.0), 0.002, 0.998);
 
-        // Rich prismatic RGB chromatic dispersion inside the thick cut glass edges
-        float disp = (0.005 + fresnel * 0.012 + isBevel * 0.024) * (1.0 - uHover * 0.25);
-        vec2 uvR = clamp(screenUV + refractOffset + vec2(disp, 0.0), 0.002, 0.998);
-        vec2 uvG = clamp(screenUV + refractOffset, 0.002, 0.998);
-        vec2 uvB = clamp(screenUV + refractOffset - vec2(disp, 0.0), 0.002, 0.998);
-
-        // Multi-tap frosted glass blur of the underwater chains, rusty plates & colored bokeh BEHIND the slab!
-        vec3 bgRefract = vec3(
-          texture2D(uBgTex, uvR).r,
-          texture2D(uBgTex, uvG).g,
-          texture2D(uBgTex, uvB).b
-        ) * 0.44;
-        float blurR = 0.0048 + frostCloud * 0.0062 + isBevel * 0.004;
-        bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
-        bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
-        bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
-        bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
+          bgRefract = vec3(
+            texture2D(uBgTex, uvR).r,
+            texture2D(uBgTex, uvG).g,
+            texture2D(uBgTex, uvB).b
+          ) * 0.44;
+          float blurR = 0.0048 + frostCloud * 0.0062 + isBevel * 0.004;
+          bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
+          bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR,  blurR), 0.002, 0.998)).rgb * 0.14;
+          bgRefract += texture2D(uBgTex, clamp(uvG + vec2( blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
+          bgRefract += texture2D(uBgTex, clamp(uvG + vec2(-blurR, -blurR), 0.002, 0.998)).rgb * 0.14;
+        }
 
         // Rich dark obsidian smoked-crystal internal absorption
         vec3 smokedGlass = bgRefract * vec3(0.46, 0.56, 0.68) + vec3(0.004, 0.008, 0.015);
@@ -831,8 +836,10 @@ function createGlassCardMaterial(bgTexture, mediaTexture, scratchTexture, accent
         // Gently fade other cards into darkness during slow camera zoom-in
         col *= (1.0 - uDimOthers * 0.72) * uMobileBoost;
 
-        float alpha = mix(0.90, 0.96, isBevel * 0.5 + fresnel * 0.25);
-        gl_FragColor = vec4(col, alpha);
+        float baseAlpha = uSimpleGlass > 0.5
+          ? mix(0.76, 0.92, isFront * uFocus * 0.65 + isBevel * 0.35 + fresnel * 0.2) * (1.0 - uDimOthers * 0.85)
+          : mix(0.90, 0.96, isBevel * 0.5 + fresnel * 0.25);
+        gl_FragColor = vec4(col, baseAlpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -2070,8 +2077,8 @@ export class ChainHub3D {
       alpha: false,
       powerPreference: 'high-performance',
     });
-    // Crisp Retina DPR on BOTH PC and Mobile (mobile saves GPU by using direct native AA render instead of 3 HalfFloat passes!)
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Mobile caps DPR at 1.5 with native AA (44% fewer shaded pixels than DPR 2 -> buttery 60fps even in Low Power Mode!)
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = this.isMobile ? 1.14 : 1.12;
@@ -2382,6 +2389,7 @@ export class ChainHub3D {
     const seabedY = -19.25;
     const seabedGroup = new THREE.Group();
     seabedGroup.position.set(0, seabedY, -0.35);
+    this.seabedGroup = seabedGroup;
     this.sculptureGroup.add(seabedGroup);
 
     const seabed = new THREE.Mesh(floorGeo, this.seabedMat);
@@ -2996,7 +3004,7 @@ export class ChainHub3D {
     if (!w || !h) return;
     this.isMobile = w < 768;
     this._positionMjolnirForViewport();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
 
@@ -3028,14 +3036,28 @@ export class ChainHub3D {
 
     const depth = this.scrollProgress; // 0 = near top, 1 = deepest dark ocean floor!
 
-    // 1. Floating top & bottom rusty 20 KG plates bobbing softly in underwater current
-    this.topPlatePivot.position.y = 5.2 + Math.sin(t * 0.85) * 0.16;
-    this.topPlatePivot.rotation.y = Math.sin(t * 0.38) * 0.25 + this.pointerNorm.x * 0.12;
-    this.topPlatePivot.rotation.z = Math.cos(t * 0.62) * 0.06;
+    // 1. Floating top & bottom rusty 20 KG plates + aggressive depth culling on Mobile (75% fewer draw calls while scrolling!)
+    if (this.topPlatePivot) {
+      this.topPlatePivot.visible = !this.isMobile || depth < 0.44;
+      if (this.topPlatePivot.visible) {
+        this.topPlatePivot.position.y = 5.2 + Math.sin(t * 0.85) * 0.16;
+        this.topPlatePivot.rotation.y = Math.sin(t * 0.38) * 0.25 + this.pointerNorm.x * 0.12;
+        this.topPlatePivot.rotation.z = Math.cos(t * 0.62) * 0.06;
+      }
+    }
 
-    this.bottomPlatePivot.position.y = -13.15 + Math.cos(t * 0.75) * 0.14;
-    this.bottomPlatePivot.rotation.y = 0.72 - Math.sin(t * 0.34) * 0.22 - this.pointerNorm.x * 0.12;
-    this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.05;
+    if (this.bottomPlatePivot) {
+      this.bottomPlatePivot.visible = !this.isMobile || depth > 0.44;
+      if (this.bottomPlatePivot.visible) {
+        this.bottomPlatePivot.position.y = -13.15 + Math.cos(t * 0.75) * 0.14;
+        this.bottomPlatePivot.rotation.y = 0.72 - Math.sin(t * 0.34) * 0.22 - this.pointerNorm.x * 0.12;
+        this.bottomPlatePivot.rotation.z = Math.sin(t * 0.55) * 0.05;
+      }
+    }
+
+    if (this.seabedGroup) {
+      this.seabedGroup.visible = !this.isMobile || depth > 0.54;
+    }
 
     // Only animate bottom-seabed lightning & Iron Man eye flicker when near the seabed (saves CPU while browsing cards!)
     let lightningFlash = 0.0;
@@ -3179,7 +3201,8 @@ export class ChainHub3D {
       const seabedHide = this.isMobile ? THREE.MathUtils.smoothstep(abyssExtra, 0.25, 0.85) : 0.0;
       mesh.visible = seabedHide < 0.96;
       u.uDimOthers.value = isEntering ? 0.0 : Math.max(this.enterLerp, seabedHide);
-      u.uMobileBoost.value = this.isMobile ? 1.06 : 1.0;
+      u.uMobileBoost.value = this.isMobile ? 1.12 : 1.0;
+      u.uSimpleGlass.value = this.isMobile ? 1.0 : 0.0;
       u.uResolution.value.set(rtW, rtH);
     });
 
@@ -3199,17 +3222,10 @@ export class ChainHub3D {
     this.postMat.uniforms.uZoomWarp.value = this.enterLerp;
 
     // Render pipeline:
-    // - Mobile: Update blurred 0.38x bgRT every 2nd frame (or when cards visible) -> cuts GPU fill-rate by 4x for silky 60fps!
+    // - Mobile: TRUE SINGLE-PASS hardware AA render (ZERO mid-frame FBO switches -> zero Apple TBDR tile flushes -> silky smooth!)
     // - Desktop PC: Full 3-pass HalfFloat underwater ripple post-process (100% untouched!)
-    this._frameCount = (this._frameCount || 0) + 1;
     if (this.isMobile) {
-      const needBgUpdate = abyssExtra < 0.85 && (this._frameCount % 2 === 1 || this._frameCount <= 2);
-      if (needBgUpdate) {
-        this.cardsGroup.visible = false;
-        this.renderer.setRenderTarget(this.bgRT);
-        this.renderer.render(this.scene, this.camera);
-        this.cardsGroup.visible = true;
-      }
+      this.cardsGroup.visible = true;
       this.renderer.setRenderTarget(null);
       this.renderer.render(this.scene, this.camera);
     } else {
