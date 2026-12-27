@@ -1202,6 +1202,13 @@ function createMjolnirWithMound(isMobile = false) {
   const strap = new THREE.Mesh(new THREE.TubeGeometry(strapCurve, 18, 0.02, 6, false), leatherMat);
   hammerGroup.add(strap);
 
+  // Mobile: keep Mjölnir clean & lightweight (NO storm cloud or lightning bolts on phone; PC keeps full storm!)
+  if (isMobile) {
+    uruMat.emissiveIntensity = 0.65;
+    root.userData = { updateLightning: null };
+    return root;
+  }
+
   // 3. Electric Impact Plasma Glow Halo right at the pommel tip & hammer head!
   const glowCanvas = document.createElement('canvas');
   glowCanvas.width = glowCanvas.height = 128;
@@ -2153,10 +2160,12 @@ export class ChainHub3D {
     this.treasureGlow.position.set(0.8, -16.2, 2.4);
     this.scene.add(this.treasureGlow);
 
-    // Dynamic electric-blue Thor lightning flash PointLight positioned right over Mjölnir!
-    this.thorLight = new THREE.PointLight(0x3ec8ff, 95, 22, 1.45);
-    this.thorLight.position.set(-3.2, -15.4, 0.9);
-    this.scene.add(this.thorLight);
+    // Dynamic electric-blue Thor lightning flash PointLight (Desktop PC only!)
+    if (!this.isMobile) {
+      this.thorLight = new THREE.PointLight(0x3ec8ff, 95, 22, 1.45);
+      this.thorLight.position.set(-3.2, -15.4, 0.9);
+      this.scene.add(this.thorLight);
+    }
 
     this.postScene = new THREE.Scene();
     this.postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -2694,6 +2703,33 @@ export class ChainHub3D {
     this.scene.add(this.bokehPoints);
   }
 
+  _getHelixAngle(indexFloat, abyssExtra = 0) {
+    if (this.isMobile) {
+      // Mobile: gentle vertical cascade with slight rightward step (+13.5° per card) ending cleanly at seabed angle (+0.617 rad)!
+      const step = 0.24;
+      const start = 0.617 - (HUB_CHAPTERS.length - 1) * step;
+      return start + indexFloat * step;
+    }
+    // Desktop PC: full 360° spiral around the chains (100% untouched!)
+    return indexFloat * 1.08 + abyssExtra * 0.42;
+  }
+
+  _layoutGlassCards() {
+    const orbitRadius = 4.15;
+    const topY = 3.6;
+    const stepY = 2.35;
+    this.cardMeshes.forEach((mesh, i) => {
+      const angle = this._getHelixAngle(i, 0);
+      const y = topY - i * stepY;
+      const x = Math.sin(angle) * orbitRadius;
+      const z = Math.cos(angle) * orbitRadius - 0.35;
+      mesh.userData.basePos.set(x, y, z);
+      mesh.userData.baseAngle = angle;
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = angle;
+    });
+  }
+
   // 7 FIXED-SPACE 3D Rounded Scratched-Glass Slabs further out from chains (orbitRadius = 4.15!)
   _buildGlassCards() {
     this.cardsGroup = new THREE.Group();
@@ -2712,7 +2748,7 @@ export class ChainHub3D {
     const stepY = 2.35; // +3.6 down to -10.5 (leaving room for bottom hanging rusty plate at -13.6!)
 
     HUB_CHAPTERS.forEach((chapter, i) => {
-      const angle = i * 1.08;
+      const angle = this._getHelixAngle(i, 0);
       const y = topY - i * stepY;
       const x = Math.sin(angle) * orbitRadius;
       const z = Math.cos(angle) * orbitRadius - 0.35;
@@ -3004,6 +3040,7 @@ export class ChainHub3D {
     if (!w || !h) return;
     this.isMobile = w < 768;
     this._positionMjolnirForViewport();
+    this._layoutGlassCards();
     this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
@@ -3040,8 +3077,9 @@ export class ChainHub3D {
     if (this.topPlatePivot) {
       this.topPlatePivot.visible = !this.isMobile || depth < 0.44;
       if (this.topPlatePivot.visible) {
+        const topBaseYaw = this.isMobile ? this._getHelixAngle(0, 0) : 0;
         this.topPlatePivot.position.y = 5.2 + Math.sin(t * 0.85) * 0.16;
-        this.topPlatePivot.rotation.y = Math.sin(t * 0.38) * 0.25 + this.pointerNorm.x * 0.12;
+        this.topPlatePivot.rotation.y = topBaseYaw + Math.sin(t * 0.38) * 0.25 + this.pointerNorm.x * 0.12;
         this.topPlatePivot.rotation.z = Math.cos(t * 0.62) * 0.06;
       }
     }
@@ -3081,7 +3119,7 @@ export class ChainHub3D {
     const cardFloat = THREE.MathUtils.clamp(depth / 0.86, 0, 1) * maxIdx;
     const abyssExtra = Math.max(0, (depth - 0.86) / 0.14); // 0 -> 1 over the final treasure seabed dive!
 
-    const targetHelixAngle = cardFloat * 1.08 + abyssExtra * 0.42;
+    const targetHelixAngle = this._getHelixAngle(cardFloat, abyssExtra);
     const targetFocusY = 3.6 - cardFloat * 2.35 - abyssExtra * 4.25;
 
     if (!this.isDragging || this.isMobile) {
