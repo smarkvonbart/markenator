@@ -512,44 +512,44 @@ export class LandoHeroGL {
       ctx.fillText('Weight!', 0, trSize * 1.05);
       ctx.restore();
 
-      // 3. UNMISTAKABLE HAND-DRAWN COMIC SPEECH BALLOON COMING FROM MARK'S MOUTH ("one more Baby" <-> "SPEED / i am speed")!
+      // 3. CRISP HAND-DRAWN COMIC SPEECH BALLOON ("one more Baby" <-> "SPEED / i am speed")
       ctx.save();
-      const bx = isMob ? W * 0.255 : W * 0.235;
-      const by = isMob ? H * 0.285 : H * 0.305;
+      const bx = isMob ? W * 0.30 : W * 0.235;
+      const by = isMob ? H * 0.265 : H * 0.305;
       const rx = isMob ? Math.min(82, W * 0.225) : Math.min(148, Math.max(106, W * 0.104));
-      const ry = isMob ? 34 : Math.min(56, Math.max(42, H * 0.066));
+      const ry = isMob ? 33 : Math.min(56, Math.max(42, H * 0.066));
 
-      // Comic curved speech tail pointing directly toward Mark's cheek/mouth (NOT into his hair!)
-      const tailStartAng = isMob ? 0.42 : 0.26;
-      const tailEndAng = isMob ? 0.96 : 0.68;
+      // Sharp, graceful curved comic tail (never clipped into a blunt rectangle!) pointing right toward Mark
+      const tailStartAng = isMob ? 0.56 : 0.30;
+      const tailEndAng = isMob ? 0.96 : 0.62;
       const tsX = bx + Math.cos(tailStartAng) * rx;
       const tsY = by + Math.sin(tailStartAng) * ry;
       const teX = bx + Math.cos(tailEndAng) * rx;
       const teY = by + Math.sin(tailEndAng) * ry;
-      const tipX = isMob ? W * 0.375 : W * 0.395;
-      const tipY = isMob ? H * 0.475 : H * 0.445;
+      const tipX = isMob ? W * 0.445 : W * 0.378;
+      const tipY = isMob ? H * 0.365 : H * 0.432;
 
       const traceBalloon = (ox = 0, oy = 0) => {
         ctx.beginPath();
         const steps = 44;
         for (let i = 0; i <= steps; i++) {
           const ang = tailEndAng + (i / steps) * (Math.PI * 2 - (tailEndAng - tailStartAng));
-          const wob = 1.0 + Math.sin(ang * 3.0 + 0.7) * 0.025 + Math.cos(ang * 5.0) * 0.014;
+          const wob = 1.0 + Math.sin(ang * 3.0 + 0.7) * 0.022 + Math.cos(ang * 5.0) * 0.012;
           const px = bx + ox + Math.cos(ang) * rx * wob;
           const py = by + oy + Math.sin(ang) * ry * wob;
           if (i === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
-        // Gracefully curved comic-book speech tail bending right toward Mark's mouth!
+        // Tapered curved comic-book speech tail with a crisp pointed tip!
         ctx.quadraticCurveTo(
-          tsX + ox + (tipX - tsX) * 0.15,
-          tsY + oy + (tipY - tsY) * 0.68,
+          tsX + ox + (tipX - tsX) * 0.18,
+          tsY + oy + (tipY - tsY) * 0.58,
           tipX + ox,
           tipY + oy
         );
         ctx.quadraticCurveTo(
-          teX + ox + (tipX - teX) * 0.05,
-          teY + oy + (tipY - teY) * 0.78,
+          teX + ox + (tipX - teX) * 0.28,
+          teY + oy + (tipY - teY) * 0.68,
           teX + ox,
           teY + oy
         );
