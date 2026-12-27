@@ -379,7 +379,6 @@ function boot() {
   const modalExitHint = document.getElementById('modal-exit-hint');
   const panels = Array.from(document.querySelectorAll('.chapter-panel'));
   const leftNavBtns = Array.from(document.querySelectorAll('.at-nav-link'));
-  const liveLabel = document.getElementById('hub-live-label');
   const hubStage = document.getElementById('hub-stage');
 
   let currentChapterId = null;
@@ -693,21 +692,12 @@ function boot() {
     });
   };
 
-  let currentDepthMeters = 4;
-
   const hub3D = new ChainHub3D(document.getElementById('hub-canvas'), {
     onSelectChapter: (id) => openChapter(id),
     onHoverChange: (id) => {
       leftNavBtns.forEach((btn) => {
         btn.classList.toggle('is-hovered', btn.dataset.navChapter === id);
       });
-      if (!liveLabel) return;
-      const ch = HUB_CHAPTERS.find((c) => c.id === id);
-      liveLabel.textContent = ch
-        ? `${ch.index} // ${ch.title} — КЛИКНИ ДЛЯ ВХОДА`
-        : currentDepthMeters >= 38
-          ? `ГЛУБИНА -${currentDepthMeters}M // ДНО`
-          : `ГЛУБИНА -${currentDepthMeters}M · SCROLL ↓`;
     },
     onActiveChange: (id) => setActiveLeftNav(id),
   });
@@ -721,13 +711,6 @@ function boot() {
     scrub: 0.4,
     onUpdate: (self) => {
       hub3D.setScrollProgress(self.progress);
-      currentDepthMeters = Math.round(4 + self.progress * 38);
-      if (liveLabel && !hub3D.hoveredId) {
-        liveLabel.textContent =
-          currentDepthMeters >= 38
-            ? `ГЛУБИНА -${currentDepthMeters}M // ДНО`
-            : `ГЛУБИНА -${currentDepthMeters}M · SCROLL ↓`;
-      }
     },
   });
 

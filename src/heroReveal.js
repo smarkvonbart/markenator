@@ -132,10 +132,10 @@ const FRAG_SRC = `
     //    Mobile  (isMobile = 1): Large heroic true-aspect portrait filling phone width cleanly!
     // ---------------------------------------------------------
     float imgAspect = u_imgRes.x / u_imgRes.y;
-    float startH = mix(u_res.y * 0.95, u_res.y * 0.84, isMobile);
+    float startH = mix(u_res.y * 0.95, u_res.y * 0.68, isMobile);
     float startW = min(u_res.x * 0.98, startH * imgAspect);
     float fitH = min(startH, startW / imgAspect);
-    float mobH = u_res.y * 0.84;
+    float mobH = u_res.y * 0.68;
     vec2 startSize = mix(
       vec2(fitH * imgAspect, fitH),
       vec2(mobH * imgAspect, mobH),
@@ -152,7 +152,7 @@ const FRAG_SRC = `
 
     vec2 startCenter = mix(
       vec2(u_res.x * 0.5, u_res.y - startSize.y * 0.5),
-      vec2(u_res.x * 0.5, u_res.y - mobH * 0.43),
+      vec2(u_res.x * 0.5, u_res.y - mobH * 0.48),
       isMobile
     );
     vec2 endCenter = vec2(u_res.x * 0.5, u_res.y * 0.50);
@@ -512,64 +512,85 @@ export class LandoHeroGL {
       ctx.fillText('Weight!', 0, trSize * 1.05);
       ctx.restore();
 
-      // 3. SPEECH BUBBLE POINTING RIGHT AT MARK'S MOUTH ("one more Baby" <-> "SPEED / i am speed")!
+      // 3. UNMISTAKABLE HAND-DRAWN COMIC SPEECH BALLOON COMING FROM MARK'S MOUTH ("one more Baby" <-> "SPEED / i am speed")!
       ctx.save();
-      const bx = isMob ? W * 0.265 : W * 0.235;
-      const by = isMob ? H * 0.238 : H * 0.315;
-      const bw = isMob ? Math.min(156, W * 0.42) : Math.min(278, Math.max(190, W * 0.195));
-      const bh = isMob ? 64 : Math.min(110, Math.max(82, H * 0.125));
-      const br = isMob ? 18 : 24;
+      const bx = isMob ? W * 0.255 : W * 0.235;
+      const by = isMob ? H * 0.285 : H * 0.305;
+      const rx = isMob ? Math.min(82, W * 0.225) : Math.min(148, Math.max(106, W * 0.104));
+      const ry = isMob ? 34 : Math.min(56, Math.max(42, H * 0.066));
 
-      const x0 = bx - bw * 0.5;
-      const y0 = by - bh * 0.5;
-      const x1 = bx + bw * 0.5;
-      const y1 = by + bh * 0.5;
+      // Comic curved speech tail pointing directly toward Mark's cheek/mouth (NOT into his hair!)
+      const tailStartAng = isMob ? 0.42 : 0.26;
+      const tailEndAng = isMob ? 0.96 : 0.68;
+      const tsX = bx + Math.cos(tailStartAng) * rx;
+      const tsY = by + Math.sin(tailStartAng) * ry;
+      const teX = bx + Math.cos(tailEndAng) * rx;
+      const teY = by + Math.sin(tailEndAng) * ry;
+      const tipX = isMob ? W * 0.375 : W * 0.395;
+      const tipY = isMob ? H * 0.475 : H * 0.445;
 
-      // Hand-drawn slightly organic rounded speech bubble with tail pointing right toward Mark's mouth!
-      ctx.beginPath();
-      ctx.moveTo(x0 + br, y0);
-      ctx.lineTo(x1 - br, y0);
-      ctx.quadraticCurveTo(x1, y0, x1, y0 + br);
-      ctx.lineTo(x1, y1 - br * 0.9);
-      ctx.quadraticCurveTo(x1, y1, x1 - br * 0.55, y1);
-      // Curved speech-bubble tail pointing right-down straight toward Mark's mouth
-      const tailTipX = x1 + (isMob ? 24 : 44);
-      const tailTipY = y1 + (isMob ? 22 : 34);
-      ctx.quadraticCurveTo(x1 - 4, y1 + 18, tailTipX, tailTipY);
-      ctx.quadraticCurveTo(x1 - 24, y1 + 14, x1 - 36, y1);
-      ctx.lineTo(x0 + br, y1);
-      ctx.quadraticCurveTo(x0, y1, x0, y1 - br);
-      ctx.lineTo(x0, y0 + br);
-      ctx.quadraticCurveTo(x0, y0, x0 + br, y0);
-      ctx.closePath();
+      const traceBalloon = (ox = 0, oy = 0) => {
+        ctx.beginPath();
+        const steps = 44;
+        for (let i = 0; i <= steps; i++) {
+          const ang = tailEndAng + (i / steps) * (Math.PI * 2 - (tailEndAng - tailStartAng));
+          const wob = 1.0 + Math.sin(ang * 3.0 + 0.7) * 0.025 + Math.cos(ang * 5.0) * 0.014;
+          const px = bx + ox + Math.cos(ang) * rx * wob;
+          const py = by + oy + Math.sin(ang) * ry * wob;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        // Gracefully curved comic-book speech tail bending right toward Mark's mouth!
+        ctx.quadraticCurveTo(
+          tsX + ox + (tipX - tsX) * 0.15,
+          tsY + oy + (tipY - tsY) * 0.68,
+          tipX + ox,
+          tipY + oy
+        );
+        ctx.quadraticCurveTo(
+          teX + ox + (tipX - teX) * 0.05,
+          teY + oy + (tipY - teY) * 0.78,
+          teX + ox,
+          teY + oy
+        );
+        ctx.closePath();
+      };
 
-      ctx.fillStyle = bubbleFill;
+      // Bold comic offset shadow + crisp bright speech-bubble fill so it IMMEDIATELY reads as dialogue (not a box!)
+      traceBalloon(4, 5);
+      ctx.fillStyle = isSail ? 'rgba(6, 18, 34, 0.34)' : 'rgba(10, 4, 3, 0.52)';
       ctx.fill();
-      ctx.lineWidth = isMob ? 2.4 : 3.2;
-      ctx.strokeStyle = bubbleStroke;
+
+      traceBalloon(0, 0);
+      ctx.fillStyle = isSail ? 'rgba(246, 252, 255, 0.94)' : 'rgba(248, 244, 236, 0.92)';
+      ctx.fill();
+      ctx.lineWidth = isMob ? 2.6 : 3.4;
+      ctx.strokeStyle = isSail ? 'rgba(10, 26, 44, 0.92)' : 'rgba(20, 10, 8, 0.90)';
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      // Bubble text: IRON = "one more" / "Baby"  |  SAIL (hover!) = "SPEED" / "i am speed"
+      // Bubble text: bold dark comic ink on bright speech balloon -> ultra readable & unmistakable speech!
+      const bw = rx * 2;
+      const bh = ry * 2;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = bubbleText;
+      ctx.fillStyle = isSail ? '#082038' : '#190c0a';
 
       if (!isSail) {
-        const f1 = isMob ? 21 : Math.min(34, bw * 0.13);
-        const f2 = isMob ? 17 : Math.min(26, bw * 0.1);
+        const f1 = isMob ? 19 : Math.min(33, bw * 0.122);
+        const f2 = isMob ? 15 : Math.min(24, bw * 0.092);
         ctx.font = `700 ${f1}px "Permanent Marker", "Caveat", cursive`;
-        ctx.fillText('one more', bx, by - bh * 0.15);
+        ctx.fillText('one more', bx, by - bh * 0.14);
         ctx.font = `700 ${f2}px "Permanent Marker", "Caveat", cursive`;
-        ctx.fillText('Baby', bx, by + bh * 0.22);
+        ctx.fillText('Baby', bx, by + bh * 0.21);
       } else {
-        const f1 = isMob ? 24 : Math.min(40, bw * 0.15);
-        const f2 = isMob ? 16 : Math.min(24, bw * 0.092);
+        const f1 = isMob ? 22 : Math.min(37, bw * 0.138);
+        const f2 = isMob ? 14 : Math.min(22, bw * 0.085);
         ctx.font = `italic 700 ${f1}px "Permanent Marker", "Oswald", sans-serif`;
-        ctx.fillText('SPEED', bx, by - bh * 0.16);
+        ctx.fillText('SPEED', bx, by - bh * 0.15);
         ctx.font = `700 ${f2}px "Permanent Marker", "Caveat", cursive`;
-        ctx.fillText('i am speed', bx, by + bh * 0.22);
+        ctx.fillText('i am speed', bx, by + bh * 0.21);
       }
       ctx.restore();
 
@@ -896,9 +917,9 @@ export class LandoHeroGL {
           const ny = catmull(p0[1], p1[1], p2[1], p3[1], t);
 
           const isMob = this.width < 768;
-          // Map zigzag path accurately onto the enlarged mobile portrait (cap -> glasses -> buff -> chest)
-          const xNorm = isMob ? 0.5 + (nx - 0.5) * 1.95 : nx;
-          const yNorm = isMob ? 0.16 + ny * 0.80 : ny;
+          // Map zigzag path accurately onto the balanced mobile portrait (cap -> glasses -> buff -> chest)
+          const xNorm = isMob ? 0.5 + (nx - 0.5) * 1.55 : nx;
+          const yNorm = isMob ? 0.24 + ny * 0.68 : ny;
           const x = this.width * xNorm;
           const y = this.height * yNorm;
 
