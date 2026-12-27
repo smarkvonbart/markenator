@@ -313,8 +313,9 @@ export class LandoHeroGL {
       powerPreference: 'high-performance',
     });
 
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
+    this.width = 0;
+    this.height = 0;
+    this._hasSized = false;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.scrollProgress = 0;
 
@@ -383,6 +384,7 @@ export class LandoHeroGL {
     this.paused = false;
 
     this._initGL();
+    this.resize();
     this._bindEvents();
     this._loadTextures();
 
@@ -656,21 +658,29 @@ export class LandoHeroGL {
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    // Only ignore small mobile address-bar height jitters (<160px) AFTER a valid full-screen height (>400px) is already set!
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(rect.width * nextDpr);
+    const targetH = Math.round(rect.height * nextDpr);
+
+    // After the canvas has been properly sized at least once, ignore tiny mobile address-bar height jitters (<150px)
     if (
+      this._hasSized &&
+      this.canvas.width === targetW &&
       rect.width < 768 &&
-      this.width &&
-      this.height > 400 &&
-      Math.abs(rect.width - this.width) < 2 &&
-      Math.abs(rect.height - this.height) < 160
+      Math.abs(rect.height - this.height) < 150
     ) {
       return;
     }
+    if (this._hasSized && this.canvas.width === targetW && this.canvas.height === targetH) {
+      return;
+    }
+
     this.width = rect.width;
     this.height = rect.height;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(this.width * this.dpr);
-    this.canvas.height = Math.round(this.height * this.dpr);
+    this.dpr = nextDpr;
+    this.canvas.width = targetW;
+    this.canvas.height = targetH;
+    this._hasSized = true;
     if (this.gl) {
       this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       this._renderWallTextTextures();
@@ -926,6 +936,10 @@ export class LandoHeroGL {
   _render(now) {
     const gl = this.gl;
     if (!gl) return;
+    if (!this._hasSized || (this.canvas.width === 300 && this.canvas.height === 150)) {
+      this.resize();
+      if (!this._hasSized) return;
+    }
 
     const dpr = this.dpr;
     this.blobData.fill(0);
